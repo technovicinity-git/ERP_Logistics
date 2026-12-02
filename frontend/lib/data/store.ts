@@ -3,6 +3,7 @@ import { buildSeed, DEMO_NOW, type Db } from "./seed";
 import { hashPassword } from "@/lib/customer/password";
 import { createBooking, type BookingInput } from "@/lib/customer/bookings";
 import { DEMO_CUSTOMER } from "./demo-customer";
+import demoData from "@/data/demo-data.json";
 
 /**
  * In-memory demo store, persisted on globalThis so it survives HMR in dev.
@@ -12,17 +13,28 @@ import { DEMO_CUSTOMER } from "./demo-customer";
 const g = globalThis as unknown as { __nexuslogixDb?: Db; __nexuslogixDbVersion?: number };
 
 /** Bump when the seed's shape or reference data changes, so a hot-reloaded dev server rebuilds it. */
-const STORE_VERSION = 2; // 2: currency switched to BDT (৳)
+const STORE_VERSION = 3; // 3: loaded from data/demo-data.json
 
 
+/**
+ * The demo dataset is loaded from data/demo-data.json, so every server instance
+ * (e.g. each Vercel function) starts from exactly the same records. Changes
+ * made in the app live in memory only and reset on restart.
+ */
 export function db(): Db {
-  // Rebuild when absent, or when a hot-reloaded store is from an older seed version.
+  // Load when absent, or when a hot-reloaded store is from an older version.
   if (!g.__nexuslogixDb || g.__nexuslogixDbVersion !== STORE_VERSION) {
-    g.__nexuslogixDb = buildSeed();
+    g.__nexuslogixDb = { ...(structuredClone(demoData) as unknown as Omit<Db, "idempotency">), idempotency: new Map() };
     g.__nexuslogixDbVersion = STORE_VERSION;
-    seedCustomers(g.__nexuslogixDb);
   }
   return g.__nexuslogixDb;
+}
+
+/** Generator for data/demo-data.json (see app/api/dev/demo-data). Not used at runtime. */
+export function buildDemoDataset(): Db {
+  const d = buildSeed();
+  seedCustomers(d);
+  return d;
 }
 
 export function resetDb(): void {
@@ -49,9 +61,9 @@ function seedCustomers(d: Db) {
     ...over,
   });
 
-  const delivered = createBooking(customer, base(1, { parcel: { lengthCm: "40", widthCm: "30", heightCm: "20", weightKg: "5.5", pieces: 1, contents: "Ceramic dinner set", declaredValue: "6500", fragile: true }, service: "EXPRESS", pickup: { ...home, date: "2026-11-27", slot: "AFTERNOON" } }));
-  const inTransit = createBooking(customer, base(2, { recipient: { name: "Meera Nair", phone: "+91 99300 44556", line1: "Flat 4B, Ghodbunder Rd", city: "Thane", postcode: "400601" }, payment: "COD", codAmount: "2499", pickup: { ...home, date: "2026-11-30", slot: "MORNING" } }));
-  createBooking(customer, base(3, {}));
+  const delivered = createBooking(customer, base(1, { parcel: { lengthCm: "40", widthCm: "30", heightCm: "20", weightKg: "5.5", pieces: 1, contents: "Ceramic dinner set", declaredValue: "6500", fragile: true }, service: "EXPRESS", pickup: { ...home, date: "2026-11-27", slot: "AFTERNOON" } }), d);
+  const inTransit = createBooking(customer, base(2, { recipient: { name: "Meera Nair", phone: "+91 99300 44556", line1: "Flat 4B, Ghodbunder Rd", city: "Thane", postcode: "400601" }, payment: "COD", codAmount: "2499", pickup: { ...home, date: "2026-11-30", slot: "MORNING" } }), d);
+  createBooking(customer, base(3, {}), d);
 
   const ago = (h: number) => new Date(Date.parse(DEMO_NOW) - h * 3_600_000).toISOString();
   const s1 = d.shipments.find((s) => s.id === delivered.shipmentId)!;

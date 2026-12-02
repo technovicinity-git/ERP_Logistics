@@ -7,6 +7,7 @@ import { geocode } from "@/lib/domain/geo";
 import { fMul, fixedToString, toFixed } from "@/lib/domain/rating";
 import { PARCEL_LIMITS, PARCEL_SERVICES, quoteParcel, type ParcelService } from "@/lib/domain/retail-tariff";
 import type { Booking, Order, Shipment } from "@/lib/data/types";
+import type { Db } from "@/lib/data/seed";
 import type { CurrentCustomer } from "./dal";
 
 const decimal = (max: number, label: string) =>
@@ -86,8 +87,7 @@ function addDays(isoDate: string, days: number): string {
 }
 
 /** Creates booking + linked OMS order + TMS shipment atomically (in-memory transaction). */
-export function createBooking(customer: CurrentCustomer, v: BookingInput): Booking {
-  const d = db();
+export function createBooking(customer: CurrentCustomer, v: BookingInput, d: Db = db()): Booking {
   const now = new Date().toISOString();
   const quote = quoteParcel({ service: v.service as ParcelService, ...v.parcel, payment: v.payment, codAmount: v.codAmount });
   const svc = PARCEL_SERVICES[v.service as ParcelService];

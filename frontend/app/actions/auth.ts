@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { refresh, updateTag } from "next/cache";
-import { SESSION_TAG, clearSession, readSession, sessionConfigured, writeSession } from "@/lib/auth/session";
+import { SESSION_TAG, clearSession, readSession, writeSession } from "@/lib/auth/session";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { ROLES, dsdConflict, getDemoUser, type RoleSlug } from "@/lib/rbac/model";
 import { appendAudit } from "@/lib/data/repo";
@@ -41,9 +41,6 @@ export async function loginAction(_prev: LoginState, form: FormData): Promise<Lo
   const password = String(form.get("password") ?? "");
   const user = getDemoUser(userId);
 
-  if (!sessionConfigured()) {
-    return { userId, error: "Sign-in is unavailable: the server is missing its SESSION_SECRET setting. Ask the administrator to configure it." };
-  }
   if (locked(userId)) {
     return { userId, error: "Too many attempts. Try again in 5 minutes." };
   }

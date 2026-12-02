@@ -1,3 +1,4 @@
+import demoUsers from "@/data/demo-users.json";
 /**
  * RBAC model mirrored from SRS §4.2 / §4.3.
  *
@@ -414,23 +415,8 @@ export type DemoUser = {
 
 export const TENANT_ID = "tnt_01HNX";
 
-/** Fictional demo identities — one per persona in SRS §2.2. */
-export const DEMO_USERS: DemoUser[] = [
-  { id: "usr_superadmin", name: "Avery Quinn", email: "avery@nexuslogix.example", title: "Platform Super Admin", roles: ["platform_super_admin"], scope: { tenantId: "*" }, persona: "Platform Super Admin", interface: "Desktop web" },
-  { id: "usr_tadmin", name: "Morgan Ellis", email: "morgan@acme3pl.example", title: "Tenant Admin", roles: ["tenant_admin"], scope: { tenantId: TENANT_ID }, persona: "Tenant Admin", interface: "Desktop web" },
-  { id: "usr_director", name: "Riya Kapoor", email: "riya@acme3pl.example", title: "Regional Ops Director, West", roles: ["regional_ops_director"], scope: { tenantId: TENANT_ID, regionIds: ["reg_west"], warehouseIds: ["wh_mum", "wh_pun"] }, persona: "Regional Ops Director", interface: "Desktop / tablet" },
-  { id: "usr_whmgr", name: "Daniel Okafor", email: "daniel@acme3pl.example", title: "Warehouse Manager, Mumbai DC", roles: ["warehouse_manager"], scope: { tenantId: TENANT_ID, warehouseIds: ["wh_mum"] }, persona: "Warehouse Manager", interface: "Desktop / tablet" },
-  { id: "usr_invctl", name: "Sofia Marin", email: "sofia@acme3pl.example", title: "Inventory Controller", roles: ["inventory_controller"], scope: { tenantId: TENANT_ID, warehouseIds: ["wh_mum"] }, persona: "Inventory Controller", interface: "Desktop / RF handheld" },
-  { id: "usr_floor", name: "Arjun Mehta", email: "arjun@acme3pl.example", title: "Floor Operator, Zone A/B", roles: ["floor_operator"], scope: { tenantId: TENANT_ID, warehouseIds: ["wh_mum"], zoneIds: ["z_a", "z_b"] }, persona: "Warehouse Floor Operator", interface: "Rugged handheld PWA" },
-  { id: "usr_dispatch", name: "Lena Fischer", email: "lena@acme3pl.example", title: "Fleet & Dispatch Manager / CS backup", roles: ["fleet_dispatch_manager", "cs_ndr_agent"], scope: { tenantId: TENANT_ID, branchIds: ["br_mum"] }, persona: "Fleet & Dispatch Manager", interface: "Desktop + live map" },
-  { id: "usr_cashier", name: "Tomás Rivera", email: "tomas@acme3pl.example", title: "Hub Cashier, Andheri Hub", roles: ["hub_cashier"], scope: { tenantId: TENANT_ID, hubId: "hub_andheri" }, persona: "Hub Cashier", interface: "Desktop + scanner" },
-  { id: "usr_driver", name: "Kiran Rao", email: "kiran@acme3pl.example", title: "Delivery Driver", roles: ["delivery_driver"], scope: { tenantId: TENANT_ID, driverId: "drv_kiran", hubId: "hub_andheri" }, persona: "Delivery Driver / Courier", interface: "Mobile PWA (offline-first)" },
-  { id: "usr_finance", name: "Hannah Brooks", email: "hannah@acme3pl.example", title: "Finance & Freight Auditor", roles: ["freight_cod_auditor"], scope: { tenantId: TENANT_ID }, persona: "Finance & Freight Auditor", interface: "Desktop web" },
-  { id: "usr_cs", name: "Yusuf Demir", email: "yusuf@acme3pl.example", title: "CS / NDR Agent", roles: ["cs_ndr_agent"], scope: { tenantId: TENANT_ID }, persona: "Customer Service / NDR Agent", interface: "Desktop web" },
-  { id: "usr_merchant", name: "Chloé Martin", email: "ops@lumenstore.example", title: "Lumen Store — Ops", roles: ["shipper_merchant"], scope: { tenantId: TENANT_ID, merchantId: "mer_lumen" }, persona: "Shipper / Merchant Portal", interface: "Web portal" },
-  { id: "usr_carrier", name: "Ravi Shah", email: "dispatch@swiftline.example", title: "SwiftLine Freight — Dispatch", roles: ["external_carrier"], scope: { tenantId: TENANT_ID, carrierId: "car_swift" }, persona: "External Carrier / 3PL", interface: "Web portal / EDI" },
-  { id: "usr_auditor", name: "Grace Liu", email: "grace@audit.example", title: "External Auditor", roles: ["auditor"], scope: { tenantId: TENANT_ID }, persona: "External / Internal Auditor", interface: "Desktop web (read-only)" },
-];
+/** Fictional demo identities, one per persona in SRS §2.2. Edit data/demo-users.json to change them. */
+export const DEMO_USERS: DemoUser[] = demoUsers as DemoUser[];
 
 export function getDemoUser(id: string): DemoUser | undefined {
   return DEMO_USERS.find((u) => u.id === id);

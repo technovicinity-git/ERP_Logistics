@@ -10,7 +10,6 @@ import { dummyHash, hashPassword, verifyPassword } from "@/lib/customer/password
 import { CUSTOMER_TAG, clearCustomerSession, writeCustomerSession } from "@/lib/customer/session";
 import { getCurrentCustomer } from "@/lib/customer/dal";
 import { bookingSchema, cancelCustomerBooking, createBooking } from "@/lib/customer/bookings";
-import { sessionConfigured } from "@/lib/auth/session";
 
 export type AuthFormState = { error?: string; fieldErrors?: Record<string, string[]>; email?: string; saved?: boolean } | null;
 
@@ -47,7 +46,6 @@ const signupSchema = z
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don't match" });
 
 export async function signUpAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  if (!sessionConfigured()) return { error: "Sign-up is unavailable: the server is missing its SESSION_SECRET setting." };
   if (await throttled("signup", 10, 60 * 60_000)) return { error: "Too many sign-up attempts. Try again later." };
   const parsed = signupSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: "Please fix the highlighted fields.", fieldErrors: parsed.error.flatten().fieldErrors as Record<string, string[]>, email: String(form.get("email") ?? "") };
@@ -65,7 +63,6 @@ export async function signUpAction(_prev: AuthFormState, form: FormData): Promis
 }
 
 export async function signInAction(_prev: AuthFormState, form: FormData): Promise<AuthFormState> {
-  if (!sessionConfigured()) return { error: "Sign-in is unavailable: the server is missing its SESSION_SECRET setting." };
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   if (await throttled(`signin:${email}`, 5, 5 * 60_000)) return { error: "Too many attempts. Try again in 5 minutes.", email };

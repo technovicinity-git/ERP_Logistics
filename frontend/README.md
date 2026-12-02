@@ -59,7 +59,7 @@ Because content streams, an RBAC denial inside a page renders the 403/404 UI wit
 
 ## Connecting the Django backend
 
-1. Set `BACKEND_API_URL` (and `SESSION_SECRET`, ≥ 32 chars, required in production).
+1. Set `BACKEND_API_URL`, and set `SESSION_SECRET` (≥ 32 chars) before handling real data.
 2. Replace the session minting in `app/actions/auth.ts` with `POST /api/v1/auth/login/`, keeping the refresh token in the HttpOnly cookie and the access JWT server-side only.
 3. Re-implement `lib/data/repo.ts` functions as typed calls (generate the client from drf-spectacular's OpenAPI, INT-API-001). Keep the signatures and the UI keeps working.
 4. Replace `lib/rbac/model.ts` capability lookup with `GET /api/v1/auth/me/capabilities/` (UI hints only).
@@ -88,3 +88,9 @@ Self-serve portal for individual customers, separate from the staff console.
 - **Send a parcel** (`/customer/send`): a 5-step wizard (pickup → recipient → parcel → service & payment → review) with a live, decimal-exact quote from `lib/domain/retail-tariff.ts`. The server recomputes the price on booking.
 - **My parcels** (`/customer`) and **parcel details** (`/customer/parcels/[id]`): journey progress, milestones, public tracking link, printable 4×6 GS1-128 label, and free cancellation before pickup.
 - **Ops integration**: every booking creates an OMS order (merchant "Retail customers (self-serve)") and a TMS shipment. When staff tender, dispatch or push milestones, the customer sees the progress.
+
+## Demo data (JSON) and sessions
+
+- **Demo data lives in JSON files:** `data/demo-data.json` (orders, inventory, shipments, fleet, finance, the demo customer and their parcels, and so on) and `data/demo-users.json` (the 14 staff personas on the login page). Every server instance, including each Vercel function, loads the same records. Changes made in the app are kept in memory only and reset on restart or redeploy.
+- **Editing:** change the JSON files directly and redeploy. To regenerate `demo-data.json` from the generator in `lib/data/seed.ts`, run the dev server and `curl -s http://localhost:3000/api/dev/demo-data > data/demo-data.json`. That route only works in development.
+- **No `SESSION_SECRET` needed:** without it, the app signs session cookies with a built-in **demo key** and logs a warning. That key is public in the source, so anyone could forge a login cookie. That's acceptable for fake demo data only. Set `SESSION_SECRET` (≥ 32 random characters) in Vercel before using real data.

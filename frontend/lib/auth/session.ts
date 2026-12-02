@@ -30,22 +30,23 @@ export type SessionClaims = {
   exp: number;
 };
 
-export class SessionConfigError extends Error {}
-
-/** True when a usable signing secret exists (always true in development). */
-export function sessionConfigured(): boolean {
-  const s = process.env.SESSION_SECRET;
-  return (!!s && s.length >= 32) || process.env.NODE_ENV !== "production";
-}
+/**
+ * Signing key. Uses SESSION_SECRET (>= 32 chars) when provided; otherwise falls
+ * back to a built-in DEMO key so the demo runs anywhere (e.g. Vercel) with no
+ * configuration. The demo key is public in the source code, so anyone could
+ * forge a session with it — set SESSION_SECRET before using real data.
+ */
+const DEMO_KEY = "dev-only-insecure-session-secret-change-me-0123456789";
+let warned = false;
 
 function secret(): string {
   const s = process.env.SESSION_SECRET;
   if (s && s.length >= 32) return s;
-  if (process.env.NODE_ENV === "production") {
-    // Fail closed: never sign or accept sessions with a guessable key.
-    throw new SessionConfigError("SESSION_SECRET (>= 32 chars) must be set in production");
+  if (!warned && process.env.NODE_ENV === "production") {
+    warned = true;
+    console.warn("[auth] SESSION_SECRET not set: using the built-in demo signing key. Do not use with real data.");
   }
-  return "dev-only-insecure-session-secret-change-me-0123456789";
+  return DEMO_KEY;
 }
 
 function sign(payload: string): string {
@@ -62,7 +63,7 @@ export function sealToken(claims: object): string {
 export function unsealToken<T extends { exp: number }>(token: string | undefined): T | null {
   if (!token) return null;
   const [payload, sig] = token.split(".");
-  if (!payload || !sig || !sessionConfigured()) return null;
+  if (!payload || !sig) return null;
   const expected = Buffer.from(sign(payload));
   const given = Buffer.from(sig);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
@@ -82,7 +83,7 @@ export function encodeSession(claims: SessionClaims): string {
 export function decodeSession(token: string | undefined): SessionClaims | null {
   if (!token) return null;
   const [payload, sig] = token.split(".");
-  if (!payload || !sig || !sessionConfigured()) return null;
+  if (!payload || !sig) return null;
   const expected = Buffer.from(sign(payload));
   const given = Buffer.from(sig);
   // Constant-time comparison.
