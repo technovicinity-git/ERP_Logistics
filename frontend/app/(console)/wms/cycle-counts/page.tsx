@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { EyeOffIcon } from "lucide-react";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { BlindCountInput } from "@/components/wms/cycle-count-row";
 import { approveVarianceAction } from "@/app/actions/wms";
 import { COUNT_CADENCE_DAYS } from "@/lib/domain/wms";
-import { fmtDate } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Cycle counts" };
@@ -46,7 +46,7 @@ export default async function CycleCountsPage() {
               { label: "Count 1", className: "text-right" },
               { label: "Recount", className: "text-right" },
               { label: "Status" },
-              { label: "Action" },
+              { label: "Action", sortable: false },
             ]}
             rows={counts.map((c) => {
               const sku = repo.getSku(user, c.skuId);
@@ -62,7 +62,7 @@ export default async function CycleCountsPage() {
                     <span className="block font-mono text-xs text-muted-foreground">lot {repo.getLot(c.lotId)?.lotNo}</span>
                   </span>,
                   c.abc,
-                  fmtDate(c.scheduledFor),
+                  <When key="dt" iso={c.scheduledFor} date />,
                   <span key="sys" className="tabular-nums">{c.systemQty < 0 ? <span className="text-muted-foreground">hidden</span> : c.systemQty}</span>,
                   <span key="c1" className="tabular-nums">{c.countedQty ?? "—"}</span>,
                   <span key="rc" className="tabular-nums">

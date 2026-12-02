@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
@@ -54,7 +55,7 @@ export default async function RatingPage() {
               { label: "Breaks (per kg)" },
               { label: "FSC · min" },
               { label: "Status" },
-              ...(canEdit ? [{ label: "Change" }] : []),
+              ...(canEdit ? [{ label: "Change", sortable: false }] : []),
             ]}
             rows={cards.map((c) => ({
               id: c.id,
@@ -68,7 +69,7 @@ export default async function RatingPage() {
                 </span>,
                 c.kind === "BUY" ? "Carrier buy" : "Shipper sell",
                 <span key="l" className="text-xs">{c.lane}<span className="block text-muted-foreground">{c.serviceTier}</span></span>,
-                <span key="e" className="whitespace-nowrap text-xs">{fmtDate(c.effectiveFrom)} → {c.effectiveTo ? fmtDate(c.effectiveTo) : "open"}</span>,
+                <span key="e" className="whitespace-nowrap text-xs"><When iso={c.effectiveFrom} date /> → {c.effectiveTo ? fmtDate(c.effectiveTo) : "open"}</span>,
                 <span key="b" className="font-mono text-xs">{c.breaks.map((b) => `≥${b.minKg}: ${b.ratePerKg}`).join(" · ")}</span>,
                 <span key="f" className="text-xs">{c.fscPct}% · {c.minCharge} {c.currency}</span>,
                 <StatusBadge key="st" status={c.status} />,

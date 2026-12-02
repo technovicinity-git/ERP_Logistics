@@ -5,10 +5,10 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/app/status-badge";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { downloadText } from "@/lib/client/peripherals";
 import type { AuditEvent } from "@/lib/data/types";
-import { fmtDateTime } from "@/lib/format";
 
 export function AuditTable({ events }: { events: AuditEvent[] }) {
   const [q, setQ] = useState("");
@@ -49,7 +49,7 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
           id: e.id,
           title: `${e.action} · ${e.table}`,
           cells: [
-            <span key="w" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(e.at)}</span>,
+            <span key="w" className="whitespace-nowrap text-muted-foreground"><When iso={e.at} /></span>,
             <span key="a">{e.actor}<span className="block font-mono text-xs text-muted-foreground">{e.activeRole}</span></span>,
             <StatusBadge key="t" status={`T${e.tier}`} tone={e.tier === 1 ? "info" : "neutral"} label={`Tier ${e.tier}`} />,
             <span key="tb" className="font-mono text-xs">{e.table}<span className="block">{e.action}</span></span>,

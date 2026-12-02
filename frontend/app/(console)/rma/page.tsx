@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { NewRmaForm } from "@/components/rma/rma-forms";
-import { fmtDateTime } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Returns" };
@@ -55,7 +55,7 @@ export default async function RmaPage() {
                 r.grade ?? "—",
                 r.disposition?.toLowerCase() ?? "—",
                 <StatusBadge key="st" status={r.status} />,
-                <span key="rq" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(r.requestedAt)}</span>,
+                <span key="rq" className="whitespace-nowrap text-muted-foreground"><When iso={r.requestedAt} /></span>,
               ],
               details: [
                 ["Full reason", r.reason],

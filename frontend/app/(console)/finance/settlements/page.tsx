@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { Money, PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { approveSettlementAction } from "@/app/actions/finance";
-import { fmtDate } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Settlements" };
@@ -42,11 +42,11 @@ export default async function SettlementsPage() {
             ]}
             rows={rows.map((s) => ({
               id: s.id,
-              title: `${repo.merchantName(s.merchantId)} · period ending ${fmtDate(s.periodEnd)}`,
+              title: `${repo.merchantName(s.merchantId)} · period ending $<When iso={s.periodEnd} date />`,
               cells: [
                 ...(!user.scope.merchantId ? [repo.merchantName(s.merchantId)] : []),
-                fmtDate(s.periodEnd),
-                <span key="c" className="whitespace-nowrap">{s.cycle} · {fmtDate(s.payoutDate)}</span>,
+                <When key="dt" iso={s.periodEnd} date />,
+                <span key="c" className="whitespace-nowrap">{s.cycle} · <When iso={s.payoutDate} date /></span>,
                 <Money key="g" value={s.gross} />,
                 <Money key="d" value={`-${s.deliveryFees}`} />,
                 <Money key="cf" value={`-${s.codFees}`} />,

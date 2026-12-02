@@ -4,9 +4,10 @@ import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { StatusBadge } from "@/components/app/status-badge";
+import { When } from "@/components/app/when";
 import { Restricted } from "@/components/app/primitives";
 import { DataTable } from "@/components/app/data-table";
-import { fmtDate, fmtMoney } from "@/lib/format";
+import { fmtMoney } from "@/lib/format";
 
 export type InventoryRow = {
   id: string;
@@ -85,7 +86,7 @@ export function InventoryTable({ rows, warehouses }: { rows: InventoryRow[]; war
               <span className="font-mono text-xs">{r.lotNo}</span>
               {r.expiry && (
                 <span className={`block text-xs ${r.daysToExpiry !== null && r.daysToExpiry < 14 ? "text-status-critical" : "text-muted-foreground"}`}>
-                  exp {fmtDate(r.expiry)} ({r.daysToExpiry}d)
+                  exp <When iso={r.expiry} date /> ({r.daysToExpiry}d)
                 </span>
               )}
             </span>,

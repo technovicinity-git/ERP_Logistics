@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon, EyeIcon, SearchIcon, XIcon } from "lucide-react";
+import { isValidElement, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon, EyeIcon, SearchIcon, XIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,6 +17,8 @@ export type DataColumn = {
   srOnly?: boolean;
   /** Leave this column out of the details modal. */
   hideInDetails?: boolean;
+  /** Set false for columns that hold only actions or controls. */
+  sortable?: boolean;
 };
 
 export type DataRow = {
@@ -36,6 +38,62 @@ export type DataRow = {
 export type DataFilter = { id: string; label: string };
 
 const PAGE_SIZES = [10, 25, 50, 100];
+
+type SortKey = number | string | null;
+
+/** First <time dateTime> found in a cell, so date columns sort chronologically. */
+function findDate(node: ReactNode): string | undefined {
+  if (Array.isArray(node)) {
+    for (const n of node) {
+      const d = findDate(n);
+      if (d) return d;
+    }
+    return undefined;
+  }
+  if (!isValidElement(node)) return undefined;
+  const props = node.props as { dateTime?: unknown; children?: ReactNode };
+  if (typeof props.dateTime === "string") return props.dateTime;
+  return findDate(props.children);
+}
+
+/** Visible text of a cell, including text passed via common props (label/status/value). */
+function textOf(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === "boolean") return "";
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join(" ");
+  if (!isValidElement(node)) return "";
+  const props = node.props as { children?: ReactNode; label?: unknown; status?: unknown; value?: unknown };
+  if (props.children !== undefined) return textOf(props.children);
+  for (const v of [props.label, props.status, props.value]) if (typeof v === "string") return v;
+  return "";
+}
+
+const NUMERIC = /^(?:[-−+])?\s*(?:[₹$€#]\s*)?(?:[-−+])?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:%|kg|km|s|h|m|d|°C|t|CBM)?$/i;
+
+function sortKeyOf(node: ReactNode): SortKey {
+  const date = findDate(node);
+  if (date) {
+    const t = Date.parse(date);
+    if (!Number.isNaN(t)) return t;
+  }
+  const text = textOf(node).replace(/\s+/g, " ").trim();
+  if (!text || text === "—" || text === "-") return null;
+  const m = text.match(NUMERIC);
+  if (m) {
+    const n = Number(m[1].replace(/,/g, ""));
+    return /^\s*[-−]|[-−]\s*[₹$€]/.test(text) ? -n : n;
+  }
+  return text.toLowerCase();
+}
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+function compareKeys(a: SortKey, b: SortKey): number {
+  if (typeof a === "number" && typeof b === "number") return a - b;
+  if (typeof a === "number") return -1; // numbers before text
+  if (typeof b === "number") return 1;
+  return collator.compare(a as string, b as string);
+}
 const INTERACTIVE = "button, a, input, select, textarea, label, [role='button'], [role='checkbox'], [data-no-row-click]";
 
 /**
@@ -76,15 +134,34 @@ export function DataTable({
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Record<string, string>>({});
+  const [sort, setSort] = useState<{ col: number; dir: "asc" | "desc" } | null>(null);
   const bodyRef = useRef<HTMLTableSectionElement>(null);
 
   const needle = query.trim().toLowerCase();
   const active = Object.entries(selected).filter(([, v]) => v);
-  const rows = allRows.filter(
+  const filteredRows = allRows.filter(
     (r) =>
       (!needle || (r.search ?? "").toLowerCase().includes(needle)) &&
       active.every(([id, v]) => r.facets?.[id] === v),
   );
+  // Sort after filtering, before paging. Empty values always go last.
+  const rows = sort
+    ? filteredRows
+        .map((r) => ({ r, k: sortKeyOf(r.cells[sort.col]) }))
+        .sort((a, b) => {
+          if (a.k === null && b.k === null) return 0;
+          if (a.k === null) return 1;
+          if (b.k === null) return -1;
+          const c = compareKeys(a.k, b.k);
+          return sort.dir === "asc" ? c : -c;
+        })
+        .map((x) => x.r)
+    : filteredRows;
+  const isSortable = (c: DataColumn) => c.sortable !== false && !c.srOnly;
+  function cycleSort(col: number) {
+    setSort((prev) => (prev?.col !== col ? { col, dir: "asc" } : prev.dir === "asc" ? { col, dir: "desc" } : null));
+    setPage(0);
+  }
   const filtering = !!needle || active.length > 0;
   const optionsFor = (id: string) =>
     Array.from(new Set(allRows.map((r) => r.facets?.[id]).filter((v): v is string => !!v))).sort((a, b) => a.localeCompare(b));
@@ -168,11 +245,42 @@ export function DataTable({
         <table className="w-full text-sm" style={minWidth ? { minWidth } : undefined} aria-label={ariaLabel}>
           <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
             <tr>
-              {columns.map((c, i) => (
-                <th key={i} scope="col" className={cn("px-3 py-2 font-medium whitespace-nowrap", c.className)}>
-                  {c.srOnly ? <span className="sr-only">{c.label}</span> : c.label}
-                </th>
-              ))}
+              {columns.map((c, i) => {
+                const dir = sort?.col === i ? sort.dir : null;
+                return (
+                  <th
+                    key={i}
+                    scope="col"
+                    aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : isSortable(c) ? "none" : undefined}
+                    className={cn("px-3 py-2 font-medium whitespace-nowrap", c.className)}
+                  >
+                    {c.srOnly ? (
+                      <span className="sr-only">{c.label}</span>
+                    ) : isSortable(c) ? (
+                      <button
+                        type="button"
+                        onClick={() => cycleSort(i)}
+                        className={cn(
+                          "-mx-1 inline-flex items-center gap-1 rounded px-1 py-0.5 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none",
+                          dir && "text-foreground",
+                        )}
+                        title={dir === "asc" ? "Sorted ascending: click for descending" : dir === "desc" ? "Sorted descending: click to clear" : `Sort by ${c.label}`}
+                      >
+                        {c.label}
+                        {dir === "asc" ? (
+                          <ArrowUpIcon className="size-3.5" aria-hidden />
+                        ) : dir === "desc" ? (
+                          <ArrowDownIcon className="size-3.5" aria-hidden />
+                        ) : (
+                          <ArrowUpDownIcon className="size-3.5 opacity-40" aria-hidden />
+                        )}
+                      </button>
+                    ) : (
+                      c.label
+                    )}
+                  </th>
+                );
+              })}
               <th scope="col" className="w-10 px-2 py-2">
                 <span className="sr-only">Details</span>
               </th>

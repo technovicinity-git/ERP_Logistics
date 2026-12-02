@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { VrpForm } from "@/components/tms/vrp-form";
-import { fmtDateTime } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Route optimisation" };
@@ -47,7 +47,7 @@ export default async function RoutingPage() {
                   id: j.id,
                   title: `VRPTW job ${j.id}`,
                   cells: [
-                    <span key="c" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(j.createdAt)}</span>,
+                    <span key="c" className="whitespace-nowrap text-muted-foreground"><When iso={j.createdAt} /></span>,
                     `${j.engine.toLowerCase()} · cap ${j.volumeCapPct}%`,
                     <span key="s" className="tabular-nums">{j.stops.toLocaleString("en-GB")}</span>,
                     <span key="v" className="tabular-nums">{j.vehicles}</span>,

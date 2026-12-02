@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireCap } from "@/lib/auth/dal";
 import { Money, PageBody, PageHeader, Section, StatTile } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
-import { fmtDateTime, fmtDuration, humanize } from "@/lib/format";
+import { fmtDuration, humanize } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Shipments" };
@@ -63,7 +64,7 @@ export default async function TmsPage() {
                   humanize(s.mode),
                   repo.carrierName(s.carrierId),
                   <StatusBadge key="st" status={s.status} />,
-                  <span key="pe" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(s.plannedEta)}</span>,
+                  <span key="pe" className="whitespace-nowrap text-muted-foreground"><When iso={s.plannedEta} /></span>,
                   <span key="pr" className="whitespace-nowrap">
                     {late > 0 && s.status !== "DELIVERED" ? <span className="text-status-critical">+{fmtDuration(s.plannedEta, s.predictedEta)}</span> : <span className="text-muted-foreground">on time</span>}
                   </span>,

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { DataTable } from "@/components/app/data-table";
+import { When } from "@/components/app/when";
 import { requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section } from "@/components/app/primitives";
 import { LabelStation } from "@/components/wms/label-station";
-import { fmtDateTime } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Packing & labels" };
@@ -56,7 +56,7 @@ export default async function LabelsPage() {
                 <span key="p" className="font-mono text-xs">{h.parentSscc ?? "—"}</span>,
                 h.orderId ? repo.getOrder(user, h.orderId)?.number ?? "—" : "—",
                 <span key="w" className="tabular-nums">{h.weightKg} kg</span>,
-                <span key="c" className="text-muted-foreground">{fmtDateTime(h.createdAt)}</span>,
+                <span key="c" className="text-muted-foreground"><When iso={h.createdAt} /></span>,
               ],
               details: [["Dimensions (L×W×H cm)", `${h.dims.l} × ${h.dims.w} × ${h.dims.h}`]],
             }))}

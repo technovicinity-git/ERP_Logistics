@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
-import { fmtDateTime, humanize } from "@/lib/format";
+import { humanize } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Notifications" };
@@ -28,7 +29,7 @@ export default async function NotificationsPage() {
               id: n.id,
               title: `${humanize(n.channel)} · ${n.template}`,
               cells: [
-                <span key="w" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(n.at)}</span>,
+                <span key="w" className="whitespace-nowrap text-muted-foreground"><When iso={n.at} /></span>,
                 humanize(n.channel),
                 <span key="t" className="font-mono text-xs">{n.template} v{n.templateVersion}</span>,
                 <span key="r" className="font-mono text-xs">{n.recipient}</span>,

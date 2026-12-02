@@ -4,13 +4,14 @@ import { notFound } from "next/navigation";
 import { LockIcon } from "lucide-react";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { KeyValue, Money, PageBody, PageHeader, Restricted, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { AddressFixForm } from "@/components/oms/address-fix-form";
 import { transitionOrderAction, splitOrderAction } from "@/app/actions/orders";
 import { ORDER_TRANSITIONS, nextTransitions, orderIsLocked } from "@/lib/domain/state-machines";
-import { fmtDateTime, fmtMoney, humanize } from "@/lib/format";
+import { fmtMoney, humanize } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Order" };
@@ -32,7 +33,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
         title={o.number}
         description={
           <>
-            {repo.merchantName(o.merchantId)} · {humanize(o.channel)} intake · {humanize(o.serviceTier)} · created {fmtDateTime(o.createdAt)}
+            {repo.merchantName(o.merchantId)} · {humanize(o.channel)} intake · {humanize(o.serviceTier)} · created <When iso={o.createdAt} />
           </>
         }
         reqs={["FR-OMS-002", "FR-OMS-003", "FR-OMS-004", "FR-OMS-006", "FR-OMS-007", "§8.1"]}
@@ -176,7 +177,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
                   <span className="absolute -left-1.5 mt-1 size-3 rounded-full border-2 border-background bg-primary" aria-hidden />
                   <span className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={h.status} />
-                    <span className="text-xs text-muted-foreground">{fmtDateTime(h.at)}</span>
+                    <span className="text-xs text-muted-foreground"><When iso={h.at} /></span>
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {h.actor}

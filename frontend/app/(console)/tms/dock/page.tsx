@@ -29,7 +29,7 @@ export default async function DockPage() {
           <DataTable
             ariaLabel="Dock appointments"
             minWidth="960px"
-            columns={[{ label: "Slot" }, { label: "Door" }, { label: "Direction" }, { label: "Carrier · trailer" }, { label: "Gate in / out" }, { label: "Dwell" }, { label: "Status" }, { label: "Next event" }]}
+            columns={[{ label: "Slot" }, { label: "Door" }, { label: "Direction" }, { label: "Carrier · trailer" }, { label: "Gate in / out" }, { label: "Dwell" }, { label: "Status" }, { label: "Next event", sortable: false }]}
             rows={appts.map((a) => {
               const end = a.gateOut ?? DEMO_NOW;
               const dwellMin = a.gateIn ? Math.round((Date.parse(end) - Date.parse(a.gateIn)) / 60000) : 0;

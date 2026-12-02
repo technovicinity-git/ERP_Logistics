@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section, StatTile } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
-import { fmtDate, fmtDateTime } from "@/lib/format";
 import { DEMO_NOW } from "@/lib/data/seed";
 import * as repo from "@/lib/data/repo";
 
@@ -63,14 +63,14 @@ export default async function FleetPage() {
                   <span key="c" className="text-xs">{[v.hazmatEligible && "hazmat", v.reefer && `reefer ${v.setpointC} °C`].filter(Boolean).join(" · ") || "general"}</span>,
                   <span key="co" className="text-xs">
                     <span className={insDays < 0 ? "text-status-critical" : insDays <= 30 ? "text-foreground" : "text-muted-foreground"}>
-                      Insurance {fmtDate(v.insuranceExpiry)}{insDays < 0 ? " (expired)" : ""}
+                      Insurance <When iso={v.insuranceExpiry} date />{insDays < 0 ? " (expired)" : ""}
                     </span>
-                    <span className="block text-muted-foreground">Fitness {fmtDate(v.fitnessExpiry)}</span>
+                    <span className="block text-muted-foreground">Fitness <When iso={v.fitnessExpiry} date /></span>
                   </span>,
                   <span key="t" className="text-xs">
                     <span className="font-mono">{v.deviceId}</span>
                     <span className="block text-muted-foreground">{v.odometerKm.toLocaleString("en-GB")} km · {v.engineHours.toLocaleString("en-GB")} h · fuel {v.fuelPct}%</span>
-                    <span className="block text-muted-foreground">ping {fmtDateTime(v.lastPingAt)}</span>
+                    <span className="block text-muted-foreground">ping <When iso={v.lastPingAt} /></span>
                   </span>,
                   <span key="st">
                     <StatusBadge status={blocks.length ? "INTERLOCKED" : v.status} />

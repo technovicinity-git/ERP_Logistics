@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { Money, PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { respondTenderAction } from "@/app/actions/tms";
-import { fmtDateTime } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Carrier tenders" };
@@ -52,8 +52,8 @@ export default async function TendersPage() {
                   ...(!isCarrier ? [repo.carrierName(t.carrierId)] : []),
                   `#${t.rank}`,
                   <span key="e" className="font-mono text-xs">{t.ediRef}</span>,
-                  <span key="se" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(t.sentAt)}</span>,
-                  <span key="rb" className="whitespace-nowrap">{fmtDateTime(t.respondBy)}</span>,
+                  <span key="se" className="whitespace-nowrap text-muted-foreground"><When iso={t.sentAt} /></span>,
+                  <span key="rb" className="whitespace-nowrap"><When iso={t.respondBy} /></span>,
                   <Money key="r" value={t.quotedCost} />,
                   <StatusBadge key="st" status={t.status} />,
                   t.status === "PENDING" && hasCap(user, "tms.respond_tender") ? (

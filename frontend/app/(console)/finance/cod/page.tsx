@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { Money, PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { HandoverForm } from "@/components/finance/finance-forms";
 import { generateDepositSlipAction, matchBankAction, settleCodAction } from "@/app/actions/finance";
 import { COD_STATES } from "@/lib/domain/state-machines";
-import { fmtDate, fmtDateTime, humanize } from "@/lib/format";
+import { humanize } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "COD reconciliation" };
@@ -67,15 +68,15 @@ export default async function CodPage() {
               { label: "Collected", className: "text-right" },
               { label: "Deltas (categorised)" },
               { label: "Status" },
-              { label: "Checkpoint action", className: "min-w-[22rem]" },
+              { label: "Checkpoint action", className: "min-w-[22rem]", sortable: false },
             ]}
             rows={records.map((c) => {
               const routeCode = repo.listRoutes({ ...user, scope: { tenantId: user.scope.tenantId } }).find((r) => r.id === c.routeId)?.code ?? c.routeId;
               return {
                 id: c.id,
-                title: `COD ${routeCode} · ${fmtDate(c.date)}`,
+                title: `COD ${routeCode} · $<When iso={c.date} date />`,
                 cells: [
-                  <span key="d" className="whitespace-nowrap">{fmtDate(c.date)}</span>,
+                  <span key="d" className="whitespace-nowrap"><When iso={c.date} date /></span>,
                   <span key="r">
                     {routeCode}
                     <span className="block text-xs text-muted-foreground">{repo.driverName(c.driverId)} · {repo.hubName(c.hubId)}</span>
@@ -111,7 +112,7 @@ export default async function CodPage() {
               id: s.id,
               title: `Deposit slip ${s.id}`,
               cells: [
-                <span key="i" className="font-mono text-xs">{s.id}<span className="block font-sans text-muted-foreground">{fmtDateTime(s.createdAt)}</span></span>,
+                <span key="i" className="font-mono text-xs">{s.id}<span className="block font-sans text-muted-foreground"><When iso={s.createdAt} /></span></span>,
                 repo.hubName(s.hubId),
                 <Money key="a" value={s.amount} />,
                 s.createdBy,

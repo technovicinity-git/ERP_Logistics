@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section, StatTile } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
-import { fmtDateTime } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Inventory ledger" };
@@ -42,7 +42,7 @@ export default async function LedgerPage() {
               facets: { type: e.type, warehouse: repo.warehouseName(e.warehouseId), actor: e.actor },
               title: `${e.txnId} · ${e.type}`,
               cells: [
-                <span key="p" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(e.postedAt)}</span>,
+                <span key="p" className="whitespace-nowrap text-muted-foreground"><When iso={e.postedAt} /></span>,
                 <span key="t" className="font-mono text-xs">{e.txnId}</span>,
                 <StatusBadge key="ty" status={e.type} tone={e.type === "ADJUSTMENT" ? "warning" : "neutral"} />,
                 <span key="s">

@@ -9,10 +9,11 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/toast";
 import { StatusBadge } from "@/components/app/status-badge";
+import { When } from "@/components/app/when";
 import { Restricted } from "@/components/app/primitives";
 import { DataTable, type DataColumn, type DataRow } from "@/components/app/data-table";
 import { bulkConfirmAction } from "@/app/actions/orders";
-import { fmtDateTime, fmtMoney, humanize } from "@/lib/format";
+import { fmtMoney, humanize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export type OrderRow = {
@@ -144,7 +145,7 @@ export function OrdersTable({ rows, canConfirm, showMerchant }: { rows: OrderRow
       <span key="risk" className="tabular-nums">
         {r.risk < 0 ? <Restricted label="—" /> : <span className={cn(r.risk > 70 && "font-medium text-status-critical")}>{r.risk}</span>}
       </span>,
-      <span key="cr" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(r.createdAt)}</span>,
+      <span key="cr" className="whitespace-nowrap text-muted-foreground"><When iso={r.createdAt} /></span>,
     ],
     details: [
       ["Risk flags", r.flags.length ? r.flags.map(humanize).join(", ") : "None"],

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { When } from "@/components/app/when";
 import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { completePmAction, resolveDvirAction } from "@/app/actions/fleet";
-import { fmtDateTime, humanize } from "@/lib/format";
+import { humanize } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "DVIR & maintenance" };
@@ -40,7 +41,7 @@ export default async function MaintenancePage() {
               facets: { status: d.status, type: d.type, vehicle: plate(d.vehicleId) },
               title: `${humanize(d.type)} · ${plate(d.vehicleId)}`,
               cells: [
-                <span key="s" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(d.submittedAt)}</span>,
+                <span key="s" className="whitespace-nowrap text-muted-foreground"><When iso={d.submittedAt} /></span>,
                 <span key="v" className="font-mono">{plate(d.vehicleId)}</span>,
                 humanize(d.type),
                 repo.driverName(d.driverId),
