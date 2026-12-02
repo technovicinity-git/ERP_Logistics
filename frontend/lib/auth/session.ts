@@ -52,6 +52,28 @@ function sign(payload: string): string {
   return createHmac("sha256", secret()).update(payload).digest("base64url");
 }
 
+/** Signs any JSON claim set with the session key (used by staff and customer cookies). */
+export function sealToken(claims: object): string {
+  const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
+  return `${payload}.${sign(payload)}`;
+}
+
+/** Verifies the signature (constant time) and `exp`; returns null when invalid or expired. */
+export function unsealToken<T extends { exp: number }>(token: string | undefined): T | null {
+  if (!token) return null;
+  const [payload, sig] = token.split(".");
+  if (!payload || !sig || !sessionConfigured()) return null;
+  const expected = Buffer.from(sign(payload));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(payload, "base64url").toString()) as T;
+    return claims.exp * 1000 < Date.now() ? null : claims;
+  } catch {
+    return null;
+  }
+}
+
 export function encodeSession(claims: SessionClaims): string {
   const payload = Buffer.from(JSON.stringify(claims)).toString("base64url");
   return `${payload}.${sign(payload)}`;

@@ -9,7 +9,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { toast } from "@/components/ui/toast";
 import { submitCarrierInvoiceAction, verifyHandoverAction } from "@/app/actions/finance";
 
-const DENOMS = [2000, 500, 200, 100, 50, 20, 10];
+const DENOMS = [1000, 500, 200, 100, 50, 20, 10];
 
 export function CarrierInvoiceForm({ shipments }: { shipments: string[] }) {
   const [pending, start] = useTransition();
@@ -34,7 +34,7 @@ export function CarrierInvoiceForm({ shipments }: { shipments: string[] }) {
         <Input id="ci-n" name="invoiceNumber" required placeholder="INV-…" />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="ci-a">Amount (INR)</Label>
+        <Label htmlFor="ci-a">Amount (BDT)</Label>
         <Input id="ci-a" name="amount" required inputMode="decimal" placeholder="0.00" />
       </div>
       <div className="space-y-1">
@@ -66,14 +66,14 @@ export function HandoverForm({ codId, collected }: { codId: string; collected: s
       <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-7">
         {DENOMS.map((d) => (
           <label key={d} className="space-y-0.5 text-xs">
-            <span className="text-muted-foreground">₹{d}</span>
-            <Input className="h-7" inputMode="numeric" value={counts[d] ?? ""} onChange={(e) => setCounts({ ...counts, [d]: Number(e.target.value.replace(/\D/g, "")) || 0 })} aria-label={`${d} rupee notes`} />
+            <span className="text-muted-foreground">৳{d}</span>
+            <Input className="h-7" inputMode="numeric" value={counts[d] ?? ""} onChange={(e) => setCounts({ ...counts, [d]: Number(e.target.value.replace(/\D/g, "")) || 0 })} aria-label={`${d} taka notes`} />
           </label>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-3 text-xs">
         <span className={`font-medium tabular-nums ${delta < 0 ? "text-status-critical" : delta > 0 ? "" : "text-status-good-text"}`}>
-          Counted ₹{total.toLocaleString("en-IN")} · Δ {delta >= 0 ? "+" : ""}{delta.toFixed(2)}
+          Counted ৳{total.toLocaleString("en-GB")} · Δ {delta >= 0 ? "+" : ""}{delta.toFixed(2)}
         </span>
         {delta < 0 && (
           <label className="flex items-center gap-1.5">

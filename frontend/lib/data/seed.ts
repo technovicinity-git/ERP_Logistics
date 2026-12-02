@@ -264,6 +264,13 @@ export function buildSeed() {
     orders.push(order);
   }
 
+  // Self-serve individual customers book parcels under one retail account.
+  merchants.push({ id: "mer_retail", name: "Retail customers (self-serve)", codFeePct: "1.75", creditLimit: "0.00", walletBalance: "0.00", minShelfLifeDays: 0, slaCutoff: "18:00", maxAttempts: 3 });
+  {
+    const body = `0${companyPrefix}99999`;
+    skus.push({ id: "sku_parcel", code: "PARCEL", name: "Customer parcel", gtin: body + gs1CheckDigit(body), merchantId: "mer_retail", abc: "C", tempClass: "AMBIENT", unitCost: "0.00", unitPrice: "0.00", hazmat: false, perishable: false, weightKg: 1 });
+  }
+
   const waves: T.Wave[] = [
     { id: "wave_331", number: "WAVE-331", warehouseId: "wh_mum", method: "WAVE", status: "PICKING", orderIds: orders.filter((o) => o.status === "PICKING").map((o) => o.id), carrierCutoff: iso(5 * HOUR), tasksTotal: 42, tasksDone: 27, hazmatConflict: false, createdAt: iso(-3 * HOUR) },
     { id: "wave_332", number: "WAVE-332", warehouseId: "wh_mum", method: "BATCH", status: "RELEASED", orderIds: orders.filter((o) => o.status === "ALLOCATED").map((o) => o.id), carrierCutoff: iso(7 * HOUR), tasksTotal: 36, tasksDone: 0, hazmatConflict: true, createdAt: iso(-1 * HOUR) },
@@ -646,13 +653,13 @@ export function buildSeed() {
   });
 
   const rateCards: T.RateCard[] = [
-    { id: "rc_1", name: "SwiftLine FTL West", kind: "BUY", carrierId: "car_swift", merchantId: null, mode: "ROAD", lane: "MH → MH/GJ", serviceTier: "STANDARD", version: 4, effectiveFrom: "2026-10-01", effectiveTo: null, status: "ACTIVE", divisor: 4000, step: "1.0", minCharge: "450.00", fscPct: "12.5", breaks: [{ minKg: "0", ratePerKg: "14.5000" }, { minKg: "100", ratePerKg: "11.2000" }, { minKg: "500", ratePerKg: "8.9000" }], accessorials: [{ code: "LIFTGATE", amount: "350.00" }, { code: "DETENTION_HR", amount: "600.00" }], currency: "INR" },
-    { id: "rc_1v3", name: "SwiftLine FTL West", kind: "BUY", carrierId: "car_swift", merchantId: null, mode: "ROAD", lane: "MH → MH/GJ", serviceTier: "STANDARD", version: 3, effectiveFrom: "2026-04-01", effectiveTo: "2026-09-30", status: "SUPERSEDED", divisor: 4000, step: "1.0", minCharge: "420.00", fscPct: "11.0", breaks: [{ minKg: "0", ratePerKg: "13.9000" }, { minKg: "100", ratePerKg: "10.8000" }, { minKg: "500", ratePerKg: "8.5000" }], accessorials: [{ code: "LIFTGATE", amount: "300.00" }], currency: "INR" },
-    { id: "rc_2", name: "AeroBridge BOM–DEL GCR", kind: "BUY", carrierId: "car_aero", merchantId: null, mode: "IATA_AIR", lane: "BOM → DEL", serviceTier: "NEXT_FLIGHT", version: 2, effectiveFrom: "2026-11-01", effectiveTo: null, status: "ACTIVE", divisor: 6000, step: "0.5", minCharge: "1800.00", fscPct: "18.0", breaks: [{ minKg: "0", ratePerKg: "92.0000" }, { minKg: "45", ratePerKg: "78.0000" }, { minKg: "100", ratePerKg: "64.0000" }], accessorials: [{ code: "SECURITY_SCREENING", amount: "450.00" }, { code: "HAZMAT_DG", amount: "2500.00" }], currency: "INR" },
+    { id: "rc_1", name: "SwiftLine FTL West", kind: "BUY", carrierId: "car_swift", merchantId: null, mode: "ROAD", lane: "MH → MH/GJ", serviceTier: "STANDARD", version: 4, effectiveFrom: "2026-10-01", effectiveTo: null, status: "ACTIVE", divisor: 4000, step: "1.0", minCharge: "450.00", fscPct: "12.5", breaks: [{ minKg: "0", ratePerKg: "14.5000" }, { minKg: "100", ratePerKg: "11.2000" }, { minKg: "500", ratePerKg: "8.9000" }], accessorials: [{ code: "LIFTGATE", amount: "350.00" }, { code: "DETENTION_HR", amount: "600.00" }], currency: "BDT" },
+    { id: "rc_1v3", name: "SwiftLine FTL West", kind: "BUY", carrierId: "car_swift", merchantId: null, mode: "ROAD", lane: "MH → MH/GJ", serviceTier: "STANDARD", version: 3, effectiveFrom: "2026-04-01", effectiveTo: "2026-09-30", status: "SUPERSEDED", divisor: 4000, step: "1.0", minCharge: "420.00", fscPct: "11.0", breaks: [{ minKg: "0", ratePerKg: "13.9000" }, { minKg: "100", ratePerKg: "10.8000" }, { minKg: "500", ratePerKg: "8.5000" }], accessorials: [{ code: "LIFTGATE", amount: "300.00" }], currency: "BDT" },
+    { id: "rc_2", name: "AeroBridge BOM–DEL GCR", kind: "BUY", carrierId: "car_aero", merchantId: null, mode: "IATA_AIR", lane: "BOM → DEL", serviceTier: "NEXT_FLIGHT", version: 2, effectiveFrom: "2026-11-01", effectiveTo: null, status: "ACTIVE", divisor: 6000, step: "0.5", minCharge: "1800.00", fscPct: "18.0", breaks: [{ minKg: "0", ratePerKg: "92.0000" }, { minKg: "45", ratePerKg: "78.0000" }, { minKg: "100", ratePerKg: "64.0000" }], accessorials: [{ code: "SECURITY_SCREENING", amount: "450.00" }, { code: "HAZMAT_DG", amount: "2500.00" }], currency: "BDT" },
     { id: "rc_3", name: "BlueWave LCL INNSA–AEJEA", kind: "BUY", carrierId: "car_blue", merchantId: null, mode: "OCEAN_LCL", lane: "INNSA → AEJEA", serviceTier: "PORT_TO_PORT", version: 1, effectiveFrom: "2026-09-15", effectiveTo: null, status: "ACTIVE", divisor: 1_000_000, step: "0.01", minCharge: "35.00", fscPct: "6.0", breaks: [{ minKg: "0", ratePerKg: "48.0000" }], accessorials: [{ code: "CFS_HANDLING", amount: "22.00" }], currency: "USD" },
-    { id: "rc_4", name: "Lumen Store — Express Courier", kind: "SELL", carrierId: null, merchantId: "mer_lumen", mode: "EXPRESS_AIR", lane: "Metro → Metro", serviceTier: "EXPRESS", version: 5, effectiveFrom: "2026-11-15", effectiveTo: null, status: "ACTIVE", divisor: 5000, step: "0.5", minCharge: "65.00", fscPct: "9.0", breaks: [{ minKg: "0", ratePerKg: "110.0000" }, { minKg: "5", ratePerKg: "84.0000" }], accessorials: [{ code: "COD_HANDLING", amount: "35.00" }, { code: "REATTEMPT", amount: "40.00" }, { code: "RTO", amount: "75.00" }], currency: "INR" },
-    { id: "rc_5", name: "Verde Grocers — Regional Chilled", kind: "SELL", carrierId: null, merchantId: "mer_verde", mode: "REGIONAL_COURIER", lane: "MMR intra-city", serviceTier: "SAME_DAY", version: 2, effectiveFrom: "2026-08-01", effectiveTo: null, status: "ACTIVE", divisor: 3000, step: "0.5", minCharge: "55.00", fscPct: "7.5", breaks: [{ minKg: "0", ratePerKg: "42.0000" }], accessorials: [{ code: "COLD_CHAIN", amount: "60.00" }], currency: "INR" },
-    { id: "rc_6", name: "PolarChain Reefer West (draft)", kind: "BUY", carrierId: "car_polar", merchantId: null, mode: "ROAD", lane: "MH ⇄ KA", serviceTier: "REEFER", version: 3, effectiveFrom: "2027-01-01", effectiveTo: null, status: "DRAFT", divisor: 4000, step: "1.0", minCharge: "900.00", fscPct: "13.0", breaks: [{ minKg: "0", ratePerKg: "19.0000" }, { minKg: "500", ratePerKg: "15.5000" }], accessorials: [{ code: "REEFER_PRECOOL", amount: "1200.00" }], currency: "INR" },
+    { id: "rc_4", name: "Lumen Store — Express Courier", kind: "SELL", carrierId: null, merchantId: "mer_lumen", mode: "EXPRESS_AIR", lane: "Metro → Metro", serviceTier: "EXPRESS", version: 5, effectiveFrom: "2026-11-15", effectiveTo: null, status: "ACTIVE", divisor: 5000, step: "0.5", minCharge: "65.00", fscPct: "9.0", breaks: [{ minKg: "0", ratePerKg: "110.0000" }, { minKg: "5", ratePerKg: "84.0000" }], accessorials: [{ code: "COD_HANDLING", amount: "35.00" }, { code: "REATTEMPT", amount: "40.00" }, { code: "RTO", amount: "75.00" }], currency: "BDT" },
+    { id: "rc_5", name: "Verde Grocers — Regional Chilled", kind: "SELL", carrierId: null, merchantId: "mer_verde", mode: "REGIONAL_COURIER", lane: "MMR intra-city", serviceTier: "SAME_DAY", version: 2, effectiveFrom: "2026-08-01", effectiveTo: null, status: "ACTIVE", divisor: 3000, step: "0.5", minCharge: "55.00", fscPct: "7.5", breaks: [{ minKg: "0", ratePerKg: "42.0000" }], accessorials: [{ code: "COLD_CHAIN", amount: "60.00" }], currency: "BDT" },
+    { id: "rc_6", name: "PolarChain Reefer West (draft)", kind: "BUY", carrierId: "car_polar", merchantId: null, mode: "ROAD", lane: "MH ⇄ KA", serviceTier: "REEFER", version: 3, effectiveFrom: "2027-01-01", effectiveTo: null, status: "DRAFT", divisor: 4000, step: "1.0", minCharge: "900.00", fscPct: "13.0", breaks: [{ minKg: "0", ratePerKg: "19.0000" }, { minKg: "500", ratePerKg: "15.5000" }], accessorials: [{ code: "REEFER_PRECOOL", amount: "1200.00" }], currency: "BDT" },
   ];
 
   const invoiceScenarios: { queue: T.CarrierInvoice["queue"]; status: T.CarrierInvoice["status"]; delta: string; billedExtraKg: number }[] = [
@@ -687,7 +694,7 @@ export function buildSeed() {
         { code: "FSC", invoiced: fixedToString((toFixed(invoiced) * 15n) / 100n), contracted: fixedToString((toFixed(expected) * 15n) / 100n) },
       ],
       disputeNote: sc.status === "DISPUTED" ? "Billed weight class exceeds verified scale weight (BOL + dimensioner record attached)" : null,
-      currency: "INR",
+      currency: "BDT",
     };
   });
 
@@ -741,7 +748,7 @@ export function buildSeed() {
 
   const fraudSignals: T.FraudSignal[] = [
     { id: "fr_1", subjectType: "DRIVER", subjectId: "drv_amit", name: "Amit Pawar", score: 78, reason: "False-NDR ratio 21% (hub median 5%); 6% short collections over 14 days; cash-in-hand above float cap" },
-    { id: "fr_2", subjectType: "CASHIER", subjectId: "usr_cashier_2", name: "Thane Hub cashier (shift B)", score: 54, reason: "3 deposit discrepancies in 10 days (₹200–₹1,100)" },
+    { id: "fr_2", subjectType: "CASHIER", subjectId: "usr_cashier_2", name: "Thane Hub cashier (shift B)", score: 54, reason: "3 deposit discrepancies in 10 days (৳200–৳1,100)" },
     { id: "fr_3", subjectType: "MERCHANT", subjectId: "mer_kinetic", name: "Kinetic Sports", score: 61, reason: "RTO rate spiked 9% → 23% week-on-week; refund requests clustered on 2 pincodes" },
     { id: "fr_4", subjectType: "DRIVER", subjectId: "drv_sam", name: "Samuel Dias", score: 32, reason: "Elevated partial deliveries on chilled SKUs" },
   ];
@@ -756,10 +763,10 @@ export function buildSeed() {
       rbac_user_role_assignment: "Assigned role warehouse_manager to user Sofia Marin — rejected 409 (SSD ⊥ inventory_controller)",
       wms_inventory_ledger_entry: "Posted PICK 12 × SKU-10017 bin A-01-R2-B05-L3 → tote T-418",
       fin_rate_card: "Rate card SwiftLine FTL West v4 activated (v3 superseded)",
-      fin_cod_transaction: "COD RT-MUM-11 route-close: expected ₹18,450.00, collected ₹17,950.00 (delta categorised)",
+      fin_cod_transaction: "COD RT-MUM-11 route-close: expected ৳18,450.00, collected ৳17,950.00 (delta categorised)",
       lmd_epod_record: "ePOD captured stop 4 RT-MUM-07 — geofence override (412 m)",
       rbac_scoped_permission: "Policy 'CS read orders' constraints updated: + {\"status__in\": [\"CONFIRMED\",\"DISPATCHED\"]}",
-      fin_freight_invoice_audit: "Invoice INV-SWIFT-20402 routed to RATE_MISMATCH (variance ₹1,840.00 > ₹5.00)",
+      fin_freight_invoice_audit: "Invoice INV-SWIFT-20402 routed to RATE_MISMATCH (variance ৳1,840.00 > ৳5.00)",
       orders: "Draft order SO-2648107 address corrected via NDR rescue link",
       notification_templates: "Template ndr_rescue_whatsapp v7 published",
     };
@@ -858,6 +865,8 @@ export function buildSeed() {
     jitGrants,
     notifications,
     kpis,
+    customers: [] as T.Customer[],
+    bookings: [] as T.Booking[],
     idempotency: new Map<string, { at: string; result: unknown }>(),
   };
 }

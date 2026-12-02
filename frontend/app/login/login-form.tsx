@@ -61,6 +61,12 @@ export function LoginForm({ personas }: { personas: Persona[] }) {
         <KeyRoundIcon aria-hidden />
         {pending ? "Signing in…" : `Sign in as ${current.name}`}
       </Button>
+      <p className="text-center text-sm text-muted-foreground">
+        Want to send a parcel?{" "}
+        <a href="/customer/login" className="font-medium text-primary hover:underline">
+          Customer sign in / sign up
+        </a>
+      </p>
     </form>
   );
 }

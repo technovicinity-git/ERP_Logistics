@@ -79,3 +79,12 @@ Each page header lists the SRS IDs it implements. Highlights:
 - **UI** UI-001…004: keyboard grid + bulk select, light/dark, 48px field targets, audio/haptic scan feedback, sync transparency.
 
 Not in this frontend (backend/infrastructure per SRS): PostgreSQL RLS, PgBouncer, Celery/OR-Tools solving, EDI translators, MQTT ingest, pghistory triggers, SIEM. The UI is shaped to their contracts.
+
+## Customer parcel portal (`/customer`)
+
+Self-serve portal for individual customers, separate from the staff console.
+
+- **Sign up / sign in** at `/customer/signup` and `/customer/login`. Demo account: `customer@demo.example` / `parcel-demo-2026`. Passwords are scrypt-hashed. The portal uses its own `nx_customer` cookie, so customer and staff sessions never mix.
+- **Send a parcel** (`/customer/send`): a 5-step wizard (pickup → recipient → parcel → service & payment → review) with a live, decimal-exact quote from `lib/domain/retail-tariff.ts`. The server recomputes the price on booking.
+- **My parcels** (`/customer`) and **parcel details** (`/customer/parcels/[id]`): journey progress, milestones, public tracking link, printable 4×6 GS1-128 label, and free cancellation before pickup.
+- **Ops integration**: every booking creates an OMS order (merchant "Retail customers (self-serve)") and a TMS shipment. When staff tender, dispatch or push milestones, the customer sees the progress.

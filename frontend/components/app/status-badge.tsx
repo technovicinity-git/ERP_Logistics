@@ -59,6 +59,7 @@ const STATUS_TONE: Record<string, Tone> = {
   DEPARTED: "neutral",
   BANK_MATCHED: "good",
   // in-flight
+  PICKED_UP: "info",
   CONFIRMED: "info",
   ALLOCATED: "info",
   PICKING: "info",

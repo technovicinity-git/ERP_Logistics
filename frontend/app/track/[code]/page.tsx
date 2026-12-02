@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TruckIcon } from "lucide-react";
 import { getShipmentByTracking } from "@/lib/data/repo";
 import { StatusBadge } from "@/components/app/status-badge";
+import { TrackForm } from "@/components/public/track-form";
 import { fmtDateTime, humanize } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Track shipment", robots: { index: false } };
@@ -15,10 +17,10 @@ export const metadata: Metadata = { title: "Track shipment", robots: { index: fa
 export default function TrackPage({ params }: PageProps<"/track/[code]">) {
   return (
     <main className="mx-auto flex min-h-svh max-w-xl flex-col gap-6 px-4 py-8">
-      <div className="flex items-center gap-2 font-semibold">
+      <Link href="/" className="flex w-fit items-center gap-2 font-semibold">
         <span className="grid size-9 place-items-center rounded-lg bg-primary text-primary-foreground"><TruckIcon className="size-5" aria-hidden /></span>
         NexusLogix tracking
-      </div>
+      </Link>
       <Suspense fallback={<p className="text-muted-foreground">Looking up shipment…</p>}>
         <Tracking params={params} />
       </Suspense>
@@ -53,6 +55,10 @@ async function Tracking({ params }: { params: Promise<{ code: string }> }) {
           </li>
         ))}
       </ol>
+      <div className="border-t pt-6">
+        <p className="mb-2 text-sm font-medium">Track another order</p>
+        <TrackForm size="default" />
+      </div>
     </div>
   );
 }

@@ -37,7 +37,7 @@ async function Rescue({ params }: { params: Promise<{ token: string }> }) {
         <h1 className="text-xl font-semibold">Hi {first}, we missed you</h1>
         <p className="text-muted-foreground">
           We tried to deliver order {order?.number} but couldn&apos;t ({reason}). Choose what you&apos;d like us to do next.
-          {Number(ndr.codValue) > 0 && ` Please keep ₹${ndr.codValue} ready for cash on delivery.`}
+          {Number(ndr.codValue) > 0 && ` Please keep ৳${ndr.codValue} ready for cash on delivery.`}
         </p>
         {stop && <p className="text-sm text-muted-foreground">Delivery address: {stop.address.replace(/^\d+,\s*/, "•• ")}</p>}
       </div>

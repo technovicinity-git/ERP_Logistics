@@ -37,7 +37,7 @@ export const ORDER_TRANSITIONS: Transition<OrderStatus>[] = [
   { from: "CONFIRMED", to: "CANCELLED", action: "Cancel", capability: "oms.cancel", guard: "Allowed before PACKED (FR-OMS-007)" },
 ];
 
-export const SHIPMENT_STATES = ["PLANNED", "TENDERED", "ACCEPTED", "IN_TRANSIT", "DELIVERED", "EXCEPTION"] as const;
+export const SHIPMENT_STATES = ["PLANNED", "TENDERED", "ACCEPTED", "IN_TRANSIT", "DELIVERED", "EXCEPTION", "CANCELLED"] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATES)[number];
 
 export const SHIPMENT_TRANSITIONS: Transition<ShipmentStatus>[] = [

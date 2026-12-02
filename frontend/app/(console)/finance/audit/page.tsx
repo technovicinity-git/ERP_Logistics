@@ -22,7 +22,7 @@ export default async function AuditPage() {
     <>
       <PageHeader
         title={isCarrier ? "Invoices & disputes" : "3-way freight audit"}
-        description={`Each carrier invoice is matched against the effective contract rate card plus the published FSC, and against execution evidence (BOL/AWB/ePOD, scale weight, accessorial timestamps). Auto-approve tolerance: variance ≤ min(₹${DEFAULT_TOLERANCE.absolute}, ${DEFAULT_TOLERANCE.percent}%).`}
+        description={`Each carrier invoice is matched against the effective contract rate card plus the published FSC, and against execution evidence (BOL/AWB/ePOD, scale weight, accessorial timestamps). Auto-approve tolerance: variance ≤ min(৳${DEFAULT_TOLERANCE.absolute}, ${DEFAULT_TOLERANCE.percent}%).`}
         reqs={["FR-FIN-003", "FR-FIN-004", "RBAC-006 (SSD 2)", "SEC (UNIQUE carrier_id, invoice_number)"]}
       />
       <PageBody>

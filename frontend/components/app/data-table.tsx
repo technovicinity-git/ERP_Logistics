@@ -68,7 +68,7 @@ function textOf(node: ReactNode): string {
   return "";
 }
 
-const NUMERIC = /^(?:[-−+])?\s*(?:[₹$€#]\s*)?(?:[-−+])?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:%|kg|km|s|h|m|d|°C|t|CBM)?$/i;
+const NUMERIC = /^(?:[-−+])?\s*(?:[৳$€#]\s*)?(?:[-−+])?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:%|kg|km|s|h|m|d|°C|t|CBM)?$/i;
 
 function sortKeyOf(node: ReactNode): SortKey {
   const date = findDate(node);
@@ -81,7 +81,7 @@ function sortKeyOf(node: ReactNode): SortKey {
   const m = text.match(NUMERIC);
   if (m) {
     const n = Number(m[1].replace(/,/g, ""));
-    return /^\s*[-−]|[-−]\s*[₹$€]/.test(text) ? -n : n;
+    return /^\s*[-−]|[-−]\s*[৳$€]/.test(text) ? -n : n;
   }
   return text.toLowerCase();
 }

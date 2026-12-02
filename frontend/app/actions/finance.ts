@@ -134,7 +134,7 @@ export async function submitCarrierInvoiceAction(form: FormData): Promise<Action
     evidence: { bol: true, epod: s.status === "DELIVERED" || s.status === "IN_TRANSIT", scaleWeightKg: s.weightKg, billedWeightKg: weight || s.weightKg },
     lines: [{ code: "LINEHAUL", invoiced: fixedToString(toFixed(amount)), contracted: s.buyCost }],
     disputeNote: null,
-    currency: "INR",
+    currency: "BDT",
   };
   d.carrierInvoices.unshift(inv);
   const t = withinTolerance(inv.invoiced, inv.expected);

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" role="img" aria-labelledby="t">
+  <title id="t">Parcels ready for doorstep pickup</title>
+  <circle cx="160" cy="116" r="96" fill="#ffffff" opacity=".12"/>
+  <g fill="#ffffff" opacity=".85">
+    <path d="M52 50 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 Z"/>
+    <path d="M268 38 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z"/>
+    <path d="M276 150 l2.5 6 l6 2.5 l-6 2.5 l-2.5 6 l-2.5 -6 l-6 -2.5 l6 -2.5 Z"/>
+  </g>
+  <!-- big box -->
+  <path d="M96 106 l64 -30 l64 30 l-64 30 Z" fill="#f2c590"/>
+  <path d="M96 106 v66 l64 30 v-66 Z" fill="#e0a96d"/>
+  <path d="M224 106 v66 l-64 30 v-66 Z" fill="#c68642"/>
+  <path d="M128 91 l64 30 v18 l-12 -6 v-16 l-64 -30 Z" fill="#fff7ed" opacity=".9"/>
+  <!-- small box -->
+  <path d="M206 160 l26 -12 l26 12 l-26 12 Z" fill="#f2c590"/>
+  <path d="M206 160 v28 l26 12 v-28 Z" fill="#e0a96d"/>
+  <path d="M258 160 v28 l-26 12 v-28 Z" fill="#c68642"/>
+  <!-- location pin -->
+  <g transform="translate(160 70)">
+    <path d="M0 0 C -18 -22, -20 -34, -20 -42 A 20 20 0 0 1 20 -42 C 20 -34, 18 -22, 0 0 Z" fill="#ffffff"/>
+    <circle cx="0" cy="-42" r="8" fill="#1b64be"/>
+  </g>
+</svg>

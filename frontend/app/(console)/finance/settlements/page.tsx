@@ -6,6 +6,7 @@ import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { approveSettlementAction } from "@/app/actions/finance";
+import { fmtDate } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "Settlements" };
@@ -42,7 +43,7 @@ export default async function SettlementsPage() {
             ]}
             rows={rows.map((s) => ({
               id: s.id,
-              title: `${repo.merchantName(s.merchantId)} · period ending $<When iso={s.periodEnd} date />`,
+              title: `${repo.merchantName(s.merchantId)} · period ending ${fmtDate(s.periodEnd)}`,
               cells: [
                 ...(!user.scope.merchantId ? [repo.merchantName(s.merchantId)] : []),
                 <When key="dt" iso={s.periodEnd} date />,

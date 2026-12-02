@@ -551,3 +551,40 @@ export type KpiDay = {
   freightBillAccuracy: number;
   codMatchRate: number;
 };
+
+// ---------- Self-serve customer portal ----------
+export type Customer = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  /** scrypt$<salt>$<hash> — never stored or logged in plaintext. */
+  passwordHash: string;
+  createdAt: string;
+};
+
+export type ParcelAddress = {
+  name: string;
+  phone: string;
+  line1: string;
+  city: string;
+  postcode: string;
+};
+
+export type Booking = {
+  id: string;
+  number: string;
+  customerId: string;
+  orderId: string;
+  shipmentId: string;
+  sscc: string;
+  createdAt: string;
+  pickup: ParcelAddress & { date: string; slot: "MORNING" | "AFTERNOON" };
+  recipient: ParcelAddress;
+  parcel: { lengthCm: string; widthCm: string; heightCm: string; weightKg: string; pieces: number; contents: string; declaredValue: string; fragile: boolean };
+  service: "STANDARD" | "EXPRESS" | "SAME_DAY";
+  payment: "PAY_AT_PICKUP" | "COD";
+  codAmount: string;
+  quote: { chargeableKg: string; lines: { label: string; amount: string }[]; subtotal: string; gst: string; total: string };
+  cancelledAt: string | null;
+};

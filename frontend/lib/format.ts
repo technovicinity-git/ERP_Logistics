@@ -22,12 +22,12 @@ export const fmtDateTime = (iso: string) => `${dateTimeFmt.format(new Date(iso))
 export const fmtTime = (iso: string) => timeFmt.format(new Date(iso));
 
 /** Money arrives as decimal strings (DRF Decimal); format without float math on totals. */
-export function fmtMoney(amount: string | undefined | null, currency = "INR"): string {
+export function fmtMoney(amount: string | undefined | null, currency = "BDT"): string {
   if (amount === undefined || amount === null) return "—";
   const [int, frac = "00"] = amount.replace("-", "").split(".");
   const neg = amount.startsWith("-");
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const symbol = currency === "INR" ? "₹" : currency === "USD" ? "$" : currency === "EUR" ? "€" : `${currency} `;
+  const symbol = currency === "BDT" ? "৳" : currency === "USD" ? "$" : currency === "EUR" ? "€" : `${currency} `;
   return `${neg ? "−" : ""}${symbol}${grouped}.${frac.padEnd(2, "0").slice(0, 2)}`;
 }
 

@@ -43,11 +43,11 @@ export type DriverManifest = {
 const NDR_REASONS = ["CUSTOMER_UNAVAILABLE", "INCORRECT_ADDRESS", "PREMISES_CLOSED", "COD_REFUSED", "PHONE_UNREACHABLE", "RESCHEDULE_REQUESTED"];
 const DVIR_ITEMS = ["Brakes", "Tyres", "Steering", "Lights & indicators", "Horn & mirrors", "Reefer unit", "Load securing", "Fluid leaks"];
 const CRITICAL_ITEMS = new Set(["Brakes", "Tyres", "Steering", "Reefer unit"]);
-const DENOMS = [2000, 500, 200, 100, 50, 20, 10];
+const DENOMS = [1000, 500, 200, 100, 50, 20, 10];
 
 function fmt(amount: string | number) {
   const n = typeof amount === "string" ? Number(amount) : amount;
-  return `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  return `৳${n.toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 async function showResults() {
@@ -383,7 +383,7 @@ function StopScreen({ stop, onBack, onStatus }: { stop: DriverStop; onBack: () =
                   <div className="grid grid-cols-2 gap-2">
                     {DENOMS.map((d) => (
                       <label key={d} className="flex items-center gap-2 text-sm">
-                        <span className="w-14 tabular-nums">₹{d} ×</span>
+                        <span className="w-14 tabular-nums">৳{d} ×</span>
                         <Input inputMode="numeric" value={denoms[d] ?? ""} onChange={(e) => setDenoms({ ...denoms, [d]: Number(e.target.value.replace(/\D/g, "")) || 0 })} />
                       </label>
                     ))}

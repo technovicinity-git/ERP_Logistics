@@ -43,7 +43,7 @@ export function settlementNet(lines: { gross: string; deliveryFees: string; codF
   return fixedToString(v);
 }
 
-export const DENOMINATIONS = [2000, 500, 200, 100, 50, 20, 10] as const;
+export const DENOMINATIONS = [1000, 500, 200, 100, 50, 20, 10] as const;
 
 export function denominationTotal(counts: Partial<Record<number, number>>): number {
   return DENOMINATIONS.reduce((sum, d) => sum + d * (counts[d] ?? 0), 0);

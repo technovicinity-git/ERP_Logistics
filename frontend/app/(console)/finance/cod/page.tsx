@@ -8,7 +8,7 @@ import { ActionButton } from "@/components/app/action-button";
 import { HandoverForm } from "@/components/finance/finance-forms";
 import { generateDepositSlipAction, matchBankAction, settleCodAction } from "@/app/actions/finance";
 import { COD_STATES } from "@/lib/domain/state-machines";
-import { humanize } from "@/lib/format";
+import { humanize, fmtDate } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
 export const metadata: Metadata = { title: "COD reconciliation" };
@@ -74,7 +74,7 @@ export default async function CodPage() {
               const routeCode = repo.listRoutes({ ...user, scope: { tenantId: user.scope.tenantId } }).find((r) => r.id === c.routeId)?.code ?? c.routeId;
               return {
                 id: c.id,
-                title: `COD ${routeCode} · $<When iso={c.date} date />`,
+                title: `COD ${routeCode} · ${fmtDate(c.date)}`,
                 cells: [
                   <span key="d" className="whitespace-nowrap"><When iso={c.date} date /></span>,
                   <span key="r">
@@ -94,7 +94,7 @@ export default async function CodPage() {
                   </span>,
                 ],
                 details: [
-                  ["Denominations", Object.keys(c.denominations).length ? Object.entries(c.denominations).map(([d, n]) => `₹${d} × ${n}`).join(" · ") : "—"],
+                  ["Denominations", Object.keys(c.denominations).length ? Object.entries(c.denominations).map(([d, n]) => `৳${d} × ${n}`).join(" · ") : "—"],
                   ["Handover by", c.handoverBy ?? "—"],
                   ["Deposit slip", c.depositSlipId ?? "—"],
                 ],
