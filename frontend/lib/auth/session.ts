@@ -30,11 +30,20 @@ export type SessionClaims = {
   exp: number;
 };
 
+export class SessionConfigError extends Error {}
+
+/** True when a usable signing secret exists (always true in development). */
+export function sessionConfigured(): boolean {
+  const s = process.env.SESSION_SECRET;
+  return (!!s && s.length >= 32) || process.env.NODE_ENV !== "production";
+}
+
 function secret(): string {
   const s = process.env.SESSION_SECRET;
   if (s && s.length >= 32) return s;
   if (process.env.NODE_ENV === "production") {
-    throw new Error("SESSION_SECRET (>= 32 chars) must be set in production");
+    // Fail closed: never sign or accept sessions with a guessable key.
+    throw new SessionConfigError("SESSION_SECRET (>= 32 chars) must be set in production");
   }
   return "dev-only-insecure-session-secret-change-me-0123456789";
 }
@@ -51,7 +60,7 @@ export function encodeSession(claims: SessionClaims): string {
 export function decodeSession(token: string | undefined): SessionClaims | null {
   if (!token) return null;
   const [payload, sig] = token.split(".");
-  if (!payload || !sig) return null;
+  if (!payload || !sig || !sessionConfigured()) return null;
   const expected = Buffer.from(sign(payload));
   const given = Buffer.from(sig);
   // Constant-time comparison.
