@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { DataTable } from "@/components/app/data-table";
 import { requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
 import { LabelStation } from "@/components/wms/label-station";
 import { fmtDateTime } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
@@ -29,7 +29,7 @@ export default async function LabelsPage() {
       };
     });
   const shipFrom = Object.fromEntries(repo.listAllWarehouses().map((w) => [w.id, ["Acme 3PL", w.name, w.city]]));
-  const hus = repo.listHandlingUnits(user).slice(0, 12);
+  const hus = repo.listHandlingUnits(user);
 
   return (
     <>
@@ -43,32 +43,24 @@ export default async function LabelsPage() {
           <LabelStation orders={packable} shipFrom={shipFrom} />
         </Section>
         <Section title="Recent handling units" description="Parent/child genealogy: cartons roll up to pallets">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>SSCC-18</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Parent</TableHead>
-                  <TableHead>Order</TableHead>
-                  <TableHead className="text-right">Weight</TableHead>
-                  <TableHead>Created</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {hus.map((h) => (
-                  <TableRow key={h.sscc}>
-                    <TableCell className="font-mono text-xs">{h.sscc}</TableCell>
-                    <TableCell>{h.type.toLowerCase()}</TableCell>
-                    <TableCell className="font-mono text-xs">{h.parentSscc ?? "—"}</TableCell>
-                    <TableCell>{h.orderId ? repo.getOrder(user, h.orderId)?.number ?? "—" : "—"}</TableCell>
-                    <TableCell className="text-right tabular-nums">{h.weightKg} kg</TableCell>
-                    <TableCell className="text-muted-foreground">{fmtDateTime(h.createdAt)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Recent handling units"
+            minWidth="760px"
+            columns={[{ label: "SSCC-18" }, { label: "Type" }, { label: "Parent" }, { label: "Order" }, { label: "Weight", className: "text-right" }, { label: "Created" }]}
+            rows={hus.map((h) => ({
+              id: h.sscc,
+              title: `SSCC ${h.sscc}`,
+              cells: [
+                <span key="s" className="font-mono text-xs">{h.sscc}</span>,
+                h.type.toLowerCase(),
+                <span key="p" className="font-mono text-xs">{h.parentSscc ?? "—"}</span>,
+                h.orderId ? repo.getOrder(user, h.orderId)?.number ?? "—" : "—",
+                <span key="w" className="tabular-nums">{h.weightKg} kg</span>,
+                <span key="c" className="text-muted-foreground">{fmtDateTime(h.createdAt)}</span>,
+              ],
+              details: [["Dimensions (L×W×H cm)", `${h.dims.l} × ${h.dims.w} × ${h.dims.h}`]],
+            }))}
+          />
         </Section>
       </PageBody>
     </>

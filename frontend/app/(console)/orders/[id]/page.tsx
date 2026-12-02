@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { LockIcon } from "lucide-react";
 import { hasCap, requireCap } from "@/lib/auth/dal";
 import { KeyValue, Money, PageBody, PageHeader, Restricted, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { AddressFixForm } from "@/components/oms/address-fix-form";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { transitionOrderAction, splitOrderAction } from "@/app/actions/orders";
 import { ORDER_TRANSITIONS, nextTransitions, orderIsLocked } from "@/lib/domain/state-machines";
 import { fmtDateTime, fmtMoney, humanize } from "@/lib/format";
@@ -83,37 +83,28 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
         )}
         <div className="grid gap-4 lg:grid-cols-3">
           <Section title="Lines" className="lg:col-span-2">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>SKU</TableHead>
-                  <TableHead>Lot</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Unit price</TableHead>
-                  <TableHead className="text-right">ATP (sourced WH)</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {o.lines.map((l, i) => {
-                  const sku = repo.getSku(user, l.skuId);
-                  const atp = repo.atpFor(l.skuId).find((a) => a.warehouseId === (o.warehouseId ?? "wh_mum"));
-                  return (
-                    <TableRow key={i}>
-                      <TableCell>
-                        <span className="font-medium">{sku?.name}</span>
-                        <span className="block font-mono text-xs text-muted-foreground">
-                          {sku?.code} · GTIN {sku?.gtin}
-                        </span>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs">{repo.getLot(l.lotId)?.lotNo ?? "Allocated at wave"}</TableCell>
-                      <TableCell className="text-right tabular-nums">{l.qty}</TableCell>
-                      <TableCell className="text-right">{o.total === undefined ? <Restricted /> : fmtMoney(l.unitPrice)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{atp?.atp ?? "—"}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <DataTable
+              ariaLabel="Order lines"
+              columns={[{ label: "SKU" }, { label: "Lot" }, { label: "Qty", className: "text-right" }, { label: "Unit price", className: "text-right" }, { label: "ATP (sourced WH)", className: "text-right" }]}
+              rows={o.lines.map((l, i) => {
+                const sku = repo.getSku(user, l.skuId);
+                const atp = repo.atpFor(l.skuId).find((a) => a.warehouseId === (o.warehouseId ?? "wh_mum"));
+                return {
+                  id: `${l.skuId}-${i}`,
+                  title: sku?.name,
+                  cells: [
+                    <span key="s">
+                      <span className="font-medium">{sku?.name}</span>
+                      <span className="block font-mono text-xs text-muted-foreground">{sku?.code} · GTIN {sku?.gtin}</span>
+                    </span>,
+                    <span key="l" className="font-mono text-xs">{repo.getLot(l.lotId)?.lotNo ?? "Allocated at wave"}</span>,
+                    <span key="q" className="tabular-nums">{l.qty}</span>,
+                    o.total === undefined ? <Restricted key="p" /> : fmtMoney(l.unitPrice),
+                    <span key="a" className="tabular-nums">{atp?.atp ?? "—"}</span>,
+                  ],
+                };
+              })}
+            />
           </Section>
 
           <Section title="Payment & COD">

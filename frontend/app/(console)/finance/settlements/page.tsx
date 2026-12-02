@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { hasCap, requireCap } from "@/lib/auth/dal";
-import { Money, PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Money, PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { approveSettlementAction } from "@/app/actions/finance";
@@ -23,44 +23,42 @@ export default async function SettlementsPage() {
       />
       <PageBody>
         <Section title="Statements">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  {!user.scope.merchantId && <TableHead>Merchant</TableHead>}
-                  <TableHead>Period end</TableHead>
-                  <TableHead>Cycle · payout</TableHead>
-                  <TableHead className="text-right">Gross COD</TableHead>
-                  <TableHead className="text-right">Delivery</TableHead>
-                  <TableHead className="text-right">COD fee</TableHead>
-                  <TableHead className="text-right">RTO fees</TableHead>
-                  <TableHead className="text-right">WHT</TableHead>
-                  <TableHead className="text-right">Clawbacks</TableHead>
-                  <TableHead className="text-right">Net payout</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((s) => (
-                  <TableRow key={s.id}>
-                    {!user.scope.merchantId && <TableCell>{repo.merchantName(s.merchantId)}</TableCell>}
-                    <TableCell>{fmtDate(s.periodEnd)}</TableCell>
-                    <TableCell className="whitespace-nowrap">{s.cycle} · {fmtDate(s.payoutDate)}</TableCell>
-                    <TableCell className="text-right"><Money value={s.gross} /></TableCell>
-                    <TableCell className="text-right"><Money value={`-${s.deliveryFees}`} /></TableCell>
-                    <TableCell className="text-right"><Money value={`-${s.codFees}`} /></TableCell>
-                    <TableCell className="text-right"><Money value={`-${s.rtoFees}`} /></TableCell>
-                    <TableCell className="text-right"><Money value={`-${s.wht}`} /></TableCell>
-                    <TableCell className="text-right">{s.clawbacks === "0.00" ? "—" : <Money value={`-${s.clawbacks}`} />}</TableCell>
-                    <TableCell className="text-right font-semibold"><Money value={s.net} /></TableCell>
-                    <TableCell><StatusBadge status={s.status} /></TableCell>
-                    <TableCell>{s.status === "DRAFT" && hasCap(user, "fin.settle") && <ActionButton variant="outline" action={approveSettlementAction.bind(null, s.id)}>Approve</ActionButton>}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Settlement statements"
+            minWidth="1200px"
+            columns={[
+              ...(!user.scope.merchantId ? [{ label: "Merchant" }] : []),
+              { label: "Period end" },
+              { label: "Cycle · payout" },
+              { label: "Gross COD", className: "text-right" },
+              { label: "Delivery", className: "text-right" },
+              { label: "COD fee", className: "text-right" },
+              { label: "RTO fees", className: "text-right" },
+              { label: "WHT", className: "text-right" },
+              { label: "Clawbacks", className: "text-right" },
+              { label: "Net payout", className: "text-right" },
+              { label: "Status" },
+              { label: "Action", srOnly: true },
+            ]}
+            rows={rows.map((s) => ({
+              id: s.id,
+              title: `${repo.merchantName(s.merchantId)} · period ending ${fmtDate(s.periodEnd)}`,
+              cells: [
+                ...(!user.scope.merchantId ? [repo.merchantName(s.merchantId)] : []),
+                fmtDate(s.periodEnd),
+                <span key="c" className="whitespace-nowrap">{s.cycle} · {fmtDate(s.payoutDate)}</span>,
+                <Money key="g" value={s.gross} />,
+                <Money key="d" value={`-${s.deliveryFees}`} />,
+                <Money key="cf" value={`-${s.codFees}`} />,
+                <Money key="r" value={`-${s.rtoFees}`} />,
+                <Money key="w" value={`-${s.wht}`} />,
+                s.clawbacks === "0.00" ? "—" : <Money key="cb" value={`-${s.clawbacks}`} />,
+                <span key="n" className="font-semibold"><Money value={s.net} /></span>,
+                <StatusBadge key="st" status={s.status} />,
+                s.status === "DRAFT" && hasCap(user, "fin.settle") ? <ActionButton key="a" variant="outline" action={approveSettlementAction.bind(null, s.id)}>Approve</ActionButton> : null,
+              ],
+            }))}
+          />
         </Section>
       </PageBody>
     </>

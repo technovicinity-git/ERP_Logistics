@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { dockEventAction } from "@/app/actions/tms";
@@ -26,50 +26,38 @@ export default async function DockPage() {
       />
       <PageBody>
         <Section title="Today's appointments">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Slot</TableHead>
-                  <TableHead>Door</TableHead>
-                  <TableHead>Direction</TableHead>
-                  <TableHead>Carrier · trailer</TableHead>
-                  <TableHead>Gate in / out</TableHead>
-                  <TableHead>Dwell</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Next event</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {appts.map((a) => {
-                  const end = a.gateOut ?? DEMO_NOW;
-                  const dwellMin = a.gateIn ? Math.round((Date.parse(end) - Date.parse(a.gateIn)) / 60000) : 0;
-                  const detention = Math.max(0, dwellMin - FREE_DWELL_MIN);
-                  const next = ({ BOOKED: "GATE_IN", AT_GATE: "AT_DOOR", AT_DOOR: "GATE_OUT" } as const)[a.status as "BOOKED" | "AT_GATE" | "AT_DOOR"];
-                  return (
-                    <TableRow key={a.id}>
-                      <TableCell className="whitespace-nowrap tabular-nums">{fmtTime(a.slotStart)}–{fmtTime(a.slotEnd)}</TableCell>
-                      <TableCell className="font-mono">{a.door}</TableCell>
-                      <TableCell>{a.direction.toLowerCase()}</TableCell>
-                      <TableCell>
-                        {repo.carrierName(a.carrierId)}
-                        <span className="block font-mono text-xs text-muted-foreground">{a.trailer}{a.yardSlot ? ` · yard ${a.yardSlot}` : ""}</span>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{a.gateIn ? fmtTime(a.gateIn) : "—"} / {a.gateOut ? fmtTime(a.gateOut) : "—"}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {a.gateIn ? fmtDuration(a.gateIn, end) : "—"}
-                        {detention > 0 && <span className="block text-xs text-status-critical">detention {detention} min</span>}
-                      </TableCell>
-                      <TableCell><StatusBadge status={a.status} /></TableCell>
-                      <TableCell>
-                        {next && <ActionButton variant="outline" action={dockEventAction.bind(null, a.id, next)}>{next.replace("_", " ").toLowerCase()}</ActionButton>}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Dock appointments"
+            minWidth="960px"
+            columns={[{ label: "Slot" }, { label: "Door" }, { label: "Direction" }, { label: "Carrier · trailer" }, { label: "Gate in / out" }, { label: "Dwell" }, { label: "Status" }, { label: "Next event" }]}
+            rows={appts.map((a) => {
+              const end = a.gateOut ?? DEMO_NOW;
+              const dwellMin = a.gateIn ? Math.round((Date.parse(end) - Date.parse(a.gateIn)) / 60000) : 0;
+              const detention = Math.max(0, dwellMin - FREE_DWELL_MIN);
+              const next = ({ BOOKED: "GATE_IN", AT_GATE: "AT_DOOR", AT_DOOR: "GATE_OUT" } as const)[a.status as "BOOKED" | "AT_GATE" | "AT_DOOR"];
+              return {
+                id: a.id,
+                title: `${a.door} · ${a.trailer}`,
+                cells: [
+                  <span key="sl" className="whitespace-nowrap tabular-nums">{fmtTime(a.slotStart)}–{fmtTime(a.slotEnd)}</span>,
+                  <span key="d" className="font-mono">{a.door}</span>,
+                  a.direction.toLowerCase(),
+                  <span key="c">
+                    {repo.carrierName(a.carrierId)}
+                    <span className="block font-mono text-xs text-muted-foreground">{a.trailer}{a.yardSlot ? ` · yard ${a.yardSlot}` : ""}</span>
+                  </span>,
+                  <span key="g" className="whitespace-nowrap tabular-nums text-muted-foreground">{a.gateIn ? fmtTime(a.gateIn) : "—"} / {a.gateOut ? fmtTime(a.gateOut) : "—"}</span>,
+                  <span key="dw" className="whitespace-nowrap">
+                    {a.gateIn ? fmtDuration(a.gateIn, end) : "—"}
+                    {detention > 0 && <span className="block text-xs text-status-critical">detention {detention} min</span>}
+                  </span>,
+                  <StatusBadge key="st" status={a.status} />,
+                  next ? <ActionButton key="n" variant="outline" action={dockEventAction.bind(null, a.id, next)}>{next.replace("_", " ").toLowerCase()}</ActionButton> : null,
+                ],
+                details: [["Warehouse", repo.warehouseName(a.warehouseId)]],
+              };
+            })}
+          />
         </Section>
       </PageBody>
     </>

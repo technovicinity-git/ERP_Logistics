@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { LockIcon } from "lucide-react";
 import { hasCap, requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { assignRoleAction } from "@/app/actions/rbac";
@@ -71,38 +71,28 @@ export default async function RbacPage() {
         )}
 
         <Section title="Role-to-permission governance matrix" description="Default out-of-the-box permissions. Tenant Admins can customise roles within the SSD locks.">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Role</TableHead>
-                  <TableHead>Default constraint (JSONB)</TableHead>
-                  {MODULES.map((m) => <TableHead key={m.label}>{m.label}</TableHead>)}
-                  <TableHead>Masked fields</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {roles.map((r) => (
-                  <TableRow key={r.slug}>
-                    <TableCell className="align-top">
-                      <span className="font-medium">{r.name}</span>
-                      <span className="block font-mono text-xs text-muted-foreground">{r.slug}{r.mfaRequired ? " · MFA" : ""}{r.delegatable ? " · delegatable" : ""}</span>
-                    </TableCell>
-                    <TableCell className="align-top font-mono text-xs">{r.constraint}</TableCell>
-                    {MODULES.map((m) => {
-                      const caps = r.capabilities.filter((c) => m.prefix.some((p) => c.startsWith(p)));
-                      return (
-                        <TableCell key={m.label} className="max-w-48 align-top text-xs">
-                          {caps.length ? caps.map((c) => c.split(".")[1].replaceAll("_", " ")).join(", ") : <span className="text-muted-foreground">—</span>}
-                        </TableCell>
-                      );
-                    })}
-                    <TableCell className="align-top text-xs">{r.maskedFields.length ? r.maskedFields.map((f) => f.replaceAll("_", " ")).join(", ") : "—"}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Role-to-permission matrix"
+            minWidth="1200px"
+            columns={[{ label: "Role" }, { label: "Default constraint (JSONB)" }, ...MODULES.map((m) => ({ label: m.label, className: "max-w-48 text-xs" })), { label: "Masked fields" }]}
+            rows={roles.map((r) => ({
+              id: r.slug,
+              title: r.name,
+              cells: [
+                <span key="n">
+                  <span className="font-medium">{r.name}</span>
+                  <span className="block font-mono text-xs text-muted-foreground">{r.slug}{r.delegatable ? " · delegatable" : ""}</span>
+                </span>,
+                <span key="c" className="font-mono text-xs">{r.constraint}</span>,
+                ...MODULES.map((m) => {
+                  const caps = r.capabilities.filter((c) => m.prefix.some((p) => c.startsWith(p)));
+                  return caps.length ? caps.map((c) => c.split(".")[1].replaceAll("_", " ")).join(", ") : <span key={m.label} className="text-muted-foreground">—</span>;
+                }),
+                <span key="m" className="text-xs">{r.maskedFields.length ? r.maskedFields.map((f) => f.replaceAll("_", " ")).join(", ") : "—"}</span>,
+              ],
+              details: [["All capabilities", <span key="all" className="font-mono text-xs">{r.capabilities.join(", ")}</span>]],
+            }))}
+          />
         </Section>
 
         <Section title="Constraint language" description="JSON object = AND, JSON list = OR, and multiple permissions on one model also combine as OR. Tokens are substituted only as leaf values, and every traversal path is checked against a per-model allowlist.">

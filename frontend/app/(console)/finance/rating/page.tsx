@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { hasCap, requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { RatingCalculator } from "@/components/finance/rating-calculator";
@@ -30,71 +30,61 @@ export default async function RatingPage() {
           <RatingCalculator cards={cards} />
         </Section>
         <Section title="Divisor reference">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Mode</TableHead>
-                  <TableHead className="text-right">Divisor D</TableHead>
-                  <TableHead>Rounding step</TableHead>
-                  <TableHead>Rule</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {Object.entries(MODE_DEFAULTS).map(([k, m]) => (
-                  <TableRow key={k}>
-                    <TableCell>{m.label}</TableCell>
-                    <TableCell className="text-right tabular-nums">{m.divisor.toLocaleString("en-GB")}</TableCell>
-                    <TableCell>{m.step}</TableCell>
-                    <TableCell className="font-mono text-xs">{m.basis}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Divisor reference"
+            columns={[{ label: "Mode" }, { label: "Divisor D", className: "text-right" }, { label: "Rounding step" }, { label: "Rule" }]}
+            rows={Object.entries(MODE_DEFAULTS).map(([k, m]) => ({
+              id: k,
+              title: m.label,
+              cells: [m.label, <span key="d" className="tabular-nums">{m.divisor.toLocaleString("en-GB")}</span>, m.step, <span key="b" className="font-mono text-xs">{m.basis}</span>],
+            }))}
+          />
         </Section>
         <Section title="Rate card versions">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Card</TableHead>
-                  <TableHead>Kind</TableHead>
-                  <TableHead>Lane · tier</TableHead>
-                  <TableHead>Effective</TableHead>
-                  <TableHead>Breaks (per kg)</TableHead>
-                  <TableHead>FSC · min</TableHead>
-                  <TableHead>Status</TableHead>
-                  {canEdit && <TableHead>Change</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {cards.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell>
-                      <span className="font-medium">{c.name}</span> <span className="text-muted-foreground">v{c.version}</span>
-                      <span className="block text-xs text-muted-foreground">{c.carrierId ? repo.carrierName(c.carrierId) : repo.merchantName(c.merchantId ?? "")}</span>
-                    </TableCell>
-                    <TableCell>{c.kind === "BUY" ? "Carrier buy" : "Shipper sell"}</TableCell>
-                    <TableCell className="text-xs">{c.lane}<span className="block text-muted-foreground">{c.serviceTier}</span></TableCell>
-                    <TableCell className="whitespace-nowrap text-xs">{fmtDate(c.effectiveFrom)} → {c.effectiveTo ? fmtDate(c.effectiveTo) : "open"}</TableCell>
-                    <TableCell className="font-mono text-xs">{c.breaks.map((b) => `≥${b.minKg}: ${b.ratePerKg}`).join(" · ")}</TableCell>
-                    <TableCell className="text-xs">{c.fscPct}% · {c.minCharge} {c.currency}</TableCell>
-                    <TableCell><StatusBadge status={c.status} /></TableCell>
-                    {canEdit && (
-                      <TableCell>
-                        {c.status === "DRAFT" ? (
-                          <ActionButton action={activateRateCardAction.bind(null, c.id)} confirm={{ title: `Activate v${c.version}?`, description: "The current active version is superseded from the day before. History stays immutable." }}>Activate</ActionButton>
-                        ) : c.status === "ACTIVE" ? (
-                          <RateCardVersionForm cardId={c.id} fscPct={c.fscPct} minCharge={c.minCharge} />
-                        ) : null}
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Rate card versions"
+            minWidth="1100px"
+            columns={[
+              { label: "Card" },
+              { label: "Kind" },
+              { label: "Lane · tier" },
+              { label: "Effective" },
+              { label: "Breaks (per kg)" },
+              { label: "FSC · min" },
+              { label: "Status" },
+              ...(canEdit ? [{ label: "Change" }] : []),
+            ]}
+            rows={cards.map((c) => ({
+              id: c.id,
+              title: `${c.name} v${c.version}`,
+              cells: [
+                <span key="n">
+                  <span className="font-medium">{c.name}</span> <span className="text-muted-foreground">v{c.version}</span>
+                  <span className="block text-xs text-muted-foreground">{c.carrierId ? repo.carrierName(c.carrierId) : repo.merchantName(c.merchantId ?? "")}</span>
+                </span>,
+                c.kind === "BUY" ? "Carrier buy" : "Shipper sell",
+                <span key="l" className="text-xs">{c.lane}<span className="block text-muted-foreground">{c.serviceTier}</span></span>,
+                <span key="e" className="whitespace-nowrap text-xs">{fmtDate(c.effectiveFrom)} → {c.effectiveTo ? fmtDate(c.effectiveTo) : "open"}</span>,
+                <span key="b" className="font-mono text-xs">{c.breaks.map((b) => `≥${b.minKg}: ${b.ratePerKg}`).join(" · ")}</span>,
+                <span key="f" className="text-xs">{c.fscPct}% · {c.minCharge} {c.currency}</span>,
+                <StatusBadge key="st" status={c.status} />,
+                ...(canEdit
+                  ? [
+                      c.status === "DRAFT" ? (
+                        <ActionButton key="a" action={activateRateCardAction.bind(null, c.id)} confirm={{ title: `Activate v${c.version}?`, description: "The current active version is superseded from the day before. History stays immutable." }}>Activate</ActionButton>
+                      ) : c.status === "ACTIVE" ? (
+                        <RateCardVersionForm key="v" cardId={c.id} fscPct={c.fscPct} minCharge={c.minCharge} />
+                      ) : null,
+                    ]
+                  : []),
+              ],
+              details: [
+                ["Mode", MODE_DEFAULTS[c.mode].label],
+                ["Divisor · step", `${c.divisor} · ${c.step}`],
+                ["Accessorials", c.accessorials.map((a) => `${a.code.replaceAll("_", " ").toLowerCase()} ${a.amount}`).join(" · ") || "—"],
+              ],
+            }))}
+          />
         </Section>
       </PageBody>
     </>

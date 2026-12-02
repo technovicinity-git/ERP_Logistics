@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { VrpForm } from "@/components/tms/vrp-form";
 import { fmtDateTime } from "@/lib/format";
@@ -27,43 +27,40 @@ export default async function RoutingPage() {
         </Section>
         <div className="grid gap-4 xl:grid-cols-3">
           <Section title="Jobs" className="xl:col-span-2">
-            <TableScroll>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Created</TableHead>
-                    <TableHead>Engine</TableHead>
-                    <TableHead className="text-right">Stops</TableHead>
-                    <TableHead className="text-right">Vehicles</TableHead>
-                    <TableHead className="text-right">Solve time</TableHead>
-                    <TableHead className="text-right">Dropped</TableHead>
-                    <TableHead className="text-right">3D-fit flags</TableHead>
-                    <TableHead className="text-right">Distance</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {jobs.map((j) => {
-                    const target = j.stops <= 500 ? 30 : 120;
-                    return (
-                      <TableRow key={j.id}>
-                        <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDateTime(j.createdAt)}</TableCell>
-                        <TableCell>{j.engine.toLowerCase()} · cap {j.volumeCapPct}%</TableCell>
-                        <TableCell className="text-right tabular-nums">{j.stops.toLocaleString("en-GB")}</TableCell>
-                        <TableCell className="text-right tabular-nums">{j.vehicles}</TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {j.solveSeconds === null ? "—" : <span className={j.solveSeconds > target ? "text-status-critical" : ""}>{j.solveSeconds}s</span>}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">{j.droppedStops}</TableCell>
-                        <TableCell className="text-right tabular-nums">{j.stage2Flags}</TableCell>
-                        <TableCell className="text-right tabular-nums">{j.distanceKm === null ? "—" : `${j.distanceKm.toLocaleString("en-GB")} km`}</TableCell>
-                        <TableCell><StatusBadge status={j.status} /></TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableScroll>
+            <DataTable
+              ariaLabel="Optimisation jobs"
+              minWidth="900px"
+              columns={[
+                { label: "Created" },
+                { label: "Engine" },
+                { label: "Stops", className: "text-right" },
+                { label: "Vehicles", className: "text-right" },
+                { label: "Solve time", className: "text-right" },
+                { label: "Dropped", className: "text-right" },
+                { label: "3D-fit flags", className: "text-right" },
+                { label: "Distance", className: "text-right" },
+                { label: "Status" },
+              ]}
+              rows={jobs.map((j) => {
+                const target = j.stops <= 500 ? 30 : 120;
+                return {
+                  id: j.id,
+                  title: `VRPTW job ${j.id}`,
+                  cells: [
+                    <span key="c" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(j.createdAt)}</span>,
+                    `${j.engine.toLowerCase()} · cap ${j.volumeCapPct}%`,
+                    <span key="s" className="tabular-nums">{j.stops.toLocaleString("en-GB")}</span>,
+                    <span key="v" className="tabular-nums">{j.vehicles}</span>,
+                    <span key="t" className="tabular-nums">{j.solveSeconds === null ? "—" : <span className={j.solveSeconds > target ? "text-status-critical" : ""}>{j.solveSeconds}s</span>}</span>,
+                    <span key="d" className="tabular-nums">{j.droppedStops}</span>,
+                    <span key="f" className="tabular-nums">{j.stage2Flags}</span>,
+                    <span key="km" className="tabular-nums">{j.distanceKm === null ? "—" : `${j.distanceKm.toLocaleString("en-GB")} km`}</span>,
+                    <StatusBadge key="st" status={j.status} />,
+                  ],
+                  details: [["Solve-time target", `≤ ${target}s for ${j.stops <= 500 ? "≤ 500" : "larger"} stops`]],
+                };
+              })}
+            />
           </Section>
           <Section title="Driver hours of service" description="Drivers with under 2 h of legal driving time left are left out of the next solve.">
             <ul className="space-y-2 text-sm">

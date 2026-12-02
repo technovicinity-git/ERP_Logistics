@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/app/status-badge";
+import { DataTable } from "@/components/app/data-table";
 import { downloadText } from "@/lib/client/peripherals";
 import type { AuditEvent } from "@/lib/data/types";
 import { fmtDateTime } from "@/lib/format";
@@ -38,32 +39,29 @@ export function AuditTable({ events }: { events: AuditEvent[] }) {
         </NativeSelect>
         <Button variant="outline" onClick={exportCsv} className="ml-auto">Export CSV</Button>
       </div>
-      <div className="max-h-[36rem] overflow-auto rounded-lg border">
-        <table className="w-full min-w-[960px] text-sm">
-          <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">When</th>
-              <th className="px-3 py-2 font-medium">Actor · role</th>
-              <th className="px-3 py-2 font-medium">Tier</th>
-              <th className="px-3 py-2 font-medium">Table · action</th>
-              <th className="px-3 py-2 font-medium">Summary</th>
-              <th className="px-3 py-2 font-medium">IP · trace</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((e) => (
-              <tr key={e.id} className="border-t align-top">
-                <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{fmtDateTime(e.at)}</td>
-                <td className="px-3 py-2">{e.actor}<span className="block font-mono text-xs text-muted-foreground">{e.activeRole}</span></td>
-                <td className="px-3 py-2"><StatusBadge status={`T${e.tier}`} tone={e.tier === 1 ? "info" : "neutral"} label={`Tier ${e.tier}`} /></td>
-                <td className="px-3 py-2 font-mono text-xs">{e.table}<span className="block">{e.action}</span></td>
-                <td className="px-3 py-2">{e.summary}</td>
-                <td className="px-3 py-2 font-mono text-[11px] text-muted-foreground">{e.ip}<span className="block">{e.traceId.slice(0, 16)}…</span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        ariaLabel="Audit events"
+        minWidth="960px"
+        empty="No events match these filters."
+        pageSize={25}
+        columns={[{ label: "When" }, { label: "Actor · role" }, { label: "Tier" }, { label: "Table · action" }, { label: "Summary" }, { label: "IP · trace" }]}
+        rows={rows.map((e) => ({
+          id: e.id,
+          title: `${e.action} · ${e.table}`,
+          cells: [
+            <span key="w" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(e.at)}</span>,
+            <span key="a">{e.actor}<span className="block font-mono text-xs text-muted-foreground">{e.activeRole}</span></span>,
+            <StatusBadge key="t" status={`T${e.tier}`} tone={e.tier === 1 ? "info" : "neutral"} label={`Tier ${e.tier}`} />,
+            <span key="tb" className="font-mono text-xs">{e.table}<span className="block">{e.action}</span></span>,
+            e.summary,
+            <span key="ip" className="font-mono text-[11px] text-muted-foreground">{e.ip}<span className="block">{e.traceId.slice(0, 16)}…</span></span>,
+          ],
+          details: [
+            ["Object id", <span key="o" className="font-mono text-xs">{e.objectId}</span>],
+            ["Full trace id", <span key="tr" className="font-mono text-xs break-all">{e.traceId}</span>],
+          ],
+        }))}
+      />
     </div>
   );
 }

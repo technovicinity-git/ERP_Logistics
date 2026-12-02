@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireCap } from "@/lib/auth/dal";
-import { Money, PageBody, PageHeader, Section, StatTile, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Money, PageBody, PageHeader, Section, StatTile } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { fmtDateTime, fmtDuration, humanize } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
@@ -31,46 +31,49 @@ export default async function TmsPage() {
           <StatTile label="Planned (untendered)" value={shipments.filter((s) => s.status === "PLANNED").length} />
         </div>
         <Section title="Shipments">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Shipment</TableHead>
-                  <TableHead>Lane</TableHead>
-                  <TableHead>Mode</TableHead>
-                  <TableHead>Carrier</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Planned ETA</TableHead>
-                  <TableHead>Predicted</TableHead>
-                  {showBuy && <TableHead className="text-right">Buy cost</TableHead>}
-                  {showSell && <TableHead className="text-right">Sell price</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {shipments.map((s) => {
-                  const late = Date.parse(s.predictedEta) - Date.parse(s.plannedEta);
-                  return (
-                    <TableRow key={s.id}>
-                      <TableCell>
-                        <Link href={`/tms/${s.id}`} prefetch className="font-medium text-primary hover:underline">{s.number}</Link>
-                        <span className="block text-xs text-muted-foreground">{s.legs.length} legs · {s.incoterm}{s.hazmat ? " · hazmat" : ""}</span>
-                      </TableCell>
-                      <TableCell className="text-sm">{s.origin} → {s.destination}</TableCell>
-                      <TableCell>{humanize(s.mode)}</TableCell>
-                      <TableCell>{repo.carrierName(s.carrierId)}</TableCell>
-                      <TableCell><StatusBadge status={s.status} /></TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDateTime(s.plannedEta)}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {late > 0 && s.status !== "DELIVERED" ? <span className="text-status-critical">+{fmtDuration(s.plannedEta, s.predictedEta)}</span> : <span className="text-muted-foreground">on time</span>}
-                      </TableCell>
-                      {showBuy && <TableCell className="text-right"><Money value={s.buyCost} /></TableCell>}
-                      {showSell && <TableCell className="text-right"><Money value={s.sellPrice} /></TableCell>}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Shipments"
+            minWidth="1000px"
+            columns={[
+              { label: "Shipment" },
+              { label: "Lane" },
+              { label: "Mode" },
+              { label: "Carrier" },
+              { label: "Status" },
+              { label: "Planned ETA" },
+              { label: "Predicted" },
+              ...(showBuy ? [{ label: "Buy cost", className: "text-right" }] : []),
+              ...(showSell ? [{ label: "Sell price", className: "text-right" }] : []),
+            ]}
+            rows={shipments.map((s) => {
+              const late = Date.parse(s.predictedEta) - Date.parse(s.plannedEta);
+              return {
+                id: s.id,
+                title: `${s.number} · ${s.origin} → ${s.destination}`,
+                cells: [
+                  <span key="n">
+                    <Link href={`/tms/${s.id}`} prefetch className="font-medium text-primary hover:underline">{s.number}</Link>
+                    <span className="block text-xs text-muted-foreground">{s.legs.length} legs · {s.incoterm}{s.hazmat ? " · hazmat" : ""}</span>
+                  </span>,
+                  <span key="l" className="text-sm">{s.origin} → {s.destination}</span>,
+                  humanize(s.mode),
+                  repo.carrierName(s.carrierId),
+                  <StatusBadge key="st" status={s.status} />,
+                  <span key="pe" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(s.plannedEta)}</span>,
+                  <span key="pr" className="whitespace-nowrap">
+                    {late > 0 && s.status !== "DELIVERED" ? <span className="text-status-critical">+{fmtDuration(s.plannedEta, s.predictedEta)}</span> : <span className="text-muted-foreground">on time</span>}
+                  </span>,
+                  ...(showBuy ? [<Money key="b" value={s.buyCost} />] : []),
+                  ...(showSell ? [<Money key="se" value={s.sellPrice} />] : []),
+                ],
+                details: [
+                  ["Tracking code", <span key="tc" className="font-mono text-xs">{s.trackingCode}</span>],
+                  ["Weight", `${s.weightKg.toLocaleString("en-GB")} kg`],
+                  ["Legs", s.legs.map((l) => `${l.seq}. ${humanize(l.type)} (${l.reference})`).join(" · ")],
+                ],
+              };
+            })}
+          />
         </Section>
       </PageBody>
     </>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, StatTile, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section, StatTile } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { fmtDateTime } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
@@ -29,39 +29,30 @@ export default async function LedgerPage() {
           <StatTile label="Adjustments" value={entries.filter((e) => e.type === "ADJUSTMENT").length} sub="Need dual-control approval" />
         </div>
         <Section title="Entries">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Posted</TableHead>
-                  <TableHead>Txn</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>SKU / lot</TableHead>
-                  <TableHead>Debit (from)</TableHead>
-                  <TableHead>Credit (to)</TableHead>
-                  <TableHead className="text-right">Qty</TableHead>
-                  <TableHead>Actor · ref</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {entries.slice(0, 80).map((e) => (
-                  <TableRow key={e.id}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDateTime(e.postedAt)}</TableCell>
-                    <TableCell className="font-mono text-xs">{e.txnId}</TableCell>
-                    <TableCell><StatusBadge status={e.type} tone={e.type === "ADJUSTMENT" ? "warning" : "neutral"} /></TableCell>
-                    <TableCell>
-                      {repo.getSku(user, e.skuId)?.code}
-                      <span className="block font-mono text-xs text-muted-foreground">{repo.getLot(e.lotId)?.lotNo}</span>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">{e.debitAccount}</TableCell>
-                    <TableCell className="font-mono text-xs">{e.creditAccount}</TableCell>
-                    <TableCell className="text-right tabular-nums">{e.qty}</TableCell>
-                    <TableCell className="text-xs">{e.actor}<span className="block text-muted-foreground">{e.reference}</span></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Ledger entries"
+            minWidth="1000px"
+            pageSize={25}
+            columns={[{ label: "Posted" }, { label: "Txn" }, { label: "Type" }, { label: "SKU / lot" }, { label: "Debit (from)" }, { label: "Credit (to)" }, { label: "Qty", className: "text-right" }, { label: "Actor · ref" }]}
+            rows={entries.map((e) => ({
+              id: e.id,
+              title: `${e.txnId} · ${e.type}`,
+              cells: [
+                <span key="p" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(e.postedAt)}</span>,
+                <span key="t" className="font-mono text-xs">{e.txnId}</span>,
+                <StatusBadge key="ty" status={e.type} tone={e.type === "ADJUSTMENT" ? "warning" : "neutral"} />,
+                <span key="s">
+                  {repo.getSku(user, e.skuId)?.code}
+                  <span className="block font-mono text-xs text-muted-foreground">{repo.getLot(e.lotId)?.lotNo}</span>
+                </span>,
+                <span key="d" className="font-mono text-xs">{e.debitAccount}</span>,
+                <span key="c" className="font-mono text-xs">{e.creditAccount}</span>,
+                <span key="q" className="tabular-nums">{e.qty}</span>,
+                <span key="a" className="text-xs">{e.actor}<span className="block text-muted-foreground">{e.reference}</span></span>,
+              ],
+              details: [["Warehouse", repo.warehouseName(e.warehouseId)]],
+            }))}
+          />
         </Section>
       </PageBody>
     </>

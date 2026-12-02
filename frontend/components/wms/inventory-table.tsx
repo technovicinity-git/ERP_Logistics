@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Restricted } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { fmtDate, fmtMoney } from "@/lib/format";
 
 export type InventoryRow = {
@@ -54,49 +55,48 @@ export function InventoryTable({ rows, warehouses }: { rows: InventoryRow[]; war
         </NativeSelect>
         <span className="self-center text-sm text-muted-foreground">{filtered.length} balances</span>
       </div>
-      <div className="max-h-[32rem] overflow-auto rounded-lg border">
-        <table className="w-full min-w-[900px] text-sm">
-          <thead className="sticky top-0 z-10 bg-muted text-left text-xs text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2 font-medium">Bin</th>
-              <th className="px-3 py-2 font-medium">SKU</th>
-              <th className="px-3 py-2 font-medium">Lot / expiry</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 text-right font-medium">On hand</th>
-              <th className="px-3 py-2 text-right font-medium">Allocated</th>
-              <th className="px-3 py-2 text-right font-medium">Available</th>
-              <th className="px-3 py-2 text-right font-medium">Unit cost</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((r) => (
-              <tr key={r.id} className="border-t">
-                <td className="px-3 py-2">
-                  <span className="font-mono text-xs">{r.bin}</span>
-                  <span className="block text-xs text-muted-foreground">{r.warehouse} · {r.zoneTemp.toLowerCase()}</span>
-                </td>
-                <td className="px-3 py-2">
-                  {r.skuName}
-                  <span className="block font-mono text-xs text-muted-foreground">{r.sku} · ABC {r.abc}</span>
-                </td>
-                <td className="px-3 py-2">
-                  <span className="font-mono text-xs">{r.lotNo}</span>
-                  {r.expiry && (
-                    <span className={`block text-xs ${r.daysToExpiry !== null && r.daysToExpiry < 14 ? "text-status-critical" : "text-muted-foreground"}`}>
-                      exp {fmtDate(r.expiry)} ({r.daysToExpiry}d)
-                    </span>
-                  )}
-                </td>
-                <td className="px-3 py-2"><StatusBadge status={r.lotStatus} /></td>
-                <td className="px-3 py-2 text-right tabular-nums">{r.onHand}</td>
-                <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{r.allocated}</td>
-                <td className="px-3 py-2 text-right font-medium tabular-nums">{r.lotStatus === "RELEASED" ? r.onHand - r.allocated : 0}</td>
-                <td className="px-3 py-2 text-right">{r.unitCost === undefined ? <Restricted /> : fmtMoney(r.unitCost)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        ariaLabel="Stock balances"
+        minWidth="900px"
+        empty="No balances match these filters."
+        columns={[
+          { label: "Bin" },
+          { label: "SKU" },
+          { label: "Lot / expiry" },
+          { label: "Status" },
+          { label: "On hand", className: "text-right" },
+          { label: "Allocated", className: "text-right" },
+          { label: "Available", className: "text-right" },
+          { label: "Unit cost", className: "text-right" },
+        ]}
+        rows={filtered.map((r) => ({
+          id: r.id,
+          title: `${r.skuName} · ${r.bin}`,
+          cells: [
+            <span key="b">
+              <span className="font-mono text-xs">{r.bin}</span>
+              <span className="block text-xs text-muted-foreground">{r.warehouse} · {r.zoneTemp.toLowerCase()}</span>
+            </span>,
+            <span key="s">
+              {r.skuName}
+              <span className="block font-mono text-xs text-muted-foreground">{r.sku} · ABC {r.abc}</span>
+            </span>,
+            <span key="l">
+              <span className="font-mono text-xs">{r.lotNo}</span>
+              {r.expiry && (
+                <span className={`block text-xs ${r.daysToExpiry !== null && r.daysToExpiry < 14 ? "text-status-critical" : "text-muted-foreground"}`}>
+                  exp {fmtDate(r.expiry)} ({r.daysToExpiry}d)
+                </span>
+              )}
+            </span>,
+            <StatusBadge key="st" status={r.lotStatus} />,
+            <span key="oh" className="tabular-nums">{r.onHand}</span>,
+            <span key="al" className="tabular-nums text-muted-foreground">{r.allocated}</span>,
+            <span key="av" className="font-medium tabular-nums">{r.lotStatus === "RELEASED" ? r.onHand - r.allocated : 0}</span>,
+            r.unitCost === undefined ? <Restricted key="c" /> : fmtMoney(r.unitCost),
+          ],
+        }))}
+      />
     </div>
   );
 }

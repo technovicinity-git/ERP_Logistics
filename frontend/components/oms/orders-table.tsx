@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { SearchIcon } from "lucide-react";
+import { ArrowRightIcon, SearchIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/components/ui/toast";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Restricted } from "@/components/app/primitives";
+import { DataTable, type DataColumn, type DataRow } from "@/components/app/data-table";
 import { bulkConfirmAction } from "@/app/actions/orders";
 import { fmtDateTime, fmtMoney, humanize } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -33,14 +33,12 @@ export type OrderRow = {
 };
 
 export function OrdersTable({ rows, canConfirm, showMerchant }: { rows: OrderRow[]; canConfirm: boolean; showMerchant: boolean }) {
-  const router = useRouter();
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("ALL");
   const [pay, setPay] = useState("ALL");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [anchor, setAnchor] = useState<number | null>(null);
   const [pending, start] = useTransition();
-  const bodyRef = useRef<HTMLTableSectionElement>(null);
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -56,8 +54,8 @@ export function OrdersTable({ rows, canConfirm, showMerchant }: { rows: OrderRow
   const selectableDrafts = filtered.filter((r) => r.status === "DRAFT");
   const selectedIds = [...selected].filter((id) => filtered.some((r) => r.id === id));
 
-  function toggle(idx: number, shift: boolean) {
-    const id = filtered[idx].id;
+  function toggle(id: string, shift: boolean) {
+    const idx = filtered.findIndex((r) => r.id === id);
     setSelected((prev) => {
       const next = new Set(prev);
       if (shift && anchor !== null) {
@@ -72,17 +70,6 @@ export function OrdersTable({ rows, canConfirm, showMerchant }: { rows: OrderRow
       return next;
     });
     setAnchor(idx);
-  }
-
-  function onRowKey(e: React.KeyboardEvent<HTMLTableRowElement>, idx: number) {
-    const rowsEl = bodyRef.current?.querySelectorAll<HTMLTableRowElement>("tr[data-row]");
-    if (e.key === "ArrowDown") rowsEl?.[Math.min(idx + 1, filtered.length - 1)]?.focus();
-    else if (e.key === "ArrowUp") rowsEl?.[Math.max(idx - 1, 0)]?.focus();
-    else if (e.key === "Enter") router.push(`/orders/${filtered[idx].id}`);
-    else if (e.key === " ") toggle(idx, e.shiftKey);
-    else if ((e.key === "a" || e.key === "A") && (e.ctrlKey || e.metaKey)) setSelected(new Set(filtered.map((r) => r.id)));
-    else return;
-    e.preventDefault();
   }
 
   function confirmSelected() {
@@ -101,6 +88,74 @@ export function OrdersTable({ rows, canConfirm, showMerchant }: { rows: OrderRow
       setSelected(new Set());
     });
   }
+
+  const columns: DataColumn[] = [
+    ...(canConfirm ? [{ label: "Select", srOnly: true, hideInDetails: true, className: "w-10" }] : []),
+    { label: "Order" },
+    ...(showMerchant ? [{ label: "Merchant" }] : []),
+    { label: "Consignee" },
+    { label: "Status" },
+    { label: "Payment" },
+    { label: "Total", className: "text-right" },
+    { label: "Risk", className: "text-right" },
+    { label: "Created" },
+  ];
+
+  const tableRows: DataRow[] = filtered.map((r) => ({
+    id: r.id,
+    title: (
+      <span className="flex flex-wrap items-center gap-2">
+        {r.number} <StatusBadge status={r.status} />
+      </span>
+    ),
+    cells: [
+      ...(canConfirm
+        ? [
+            <Checkbox
+              key="sel"
+              checked={selected.has(r.id)}
+              onCheckedChange={() => toggle(r.id, false)}
+              onClick={(e) => {
+                if (e.shiftKey) {
+                  e.preventDefault();
+                  toggle(r.id, true);
+                }
+              }}
+              aria-label={`Select ${r.number}`}
+              tabIndex={-1}
+            />,
+          ]
+        : []),
+      <span key="num">
+        <span className="font-medium text-primary">{r.number}</span>
+        <span className="block text-xs text-muted-foreground">{humanize(r.channel)}</span>
+      </span>,
+      ...(showMerchant ? [r.merchant] : []),
+      <span key="con">
+        {r.consignee}
+        <span className="block text-xs text-muted-foreground">
+          {r.city}
+          {r.addressException && <span className="ml-1 text-status-critical">· address unverified</span>}
+        </span>
+      </span>,
+      <StatusBadge key="st" status={r.status} />,
+      r.paymentMode === "COD" ? `COD ${fmtMoney(r.cod)}` : "Prepaid",
+      <span key="tot" className="tabular-nums">{r.total === undefined ? <Restricted /> : fmtMoney(r.total)}</span>,
+      <span key="risk" className="tabular-nums">
+        {r.risk < 0 ? <Restricted label="—" /> : <span className={cn(r.risk > 70 && "font-medium text-status-critical")}>{r.risk}</span>}
+      </span>,
+      <span key="cr" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(r.createdAt)}</span>,
+    ],
+    details: [
+      ["Risk flags", r.flags.length ? r.flags.map(humanize).join(", ") : "None"],
+      [
+        "",
+        <Link key="open" href={`/orders/${r.id}`} className={buttonVariants({ size: "sm" })}>
+          Open full order <ArrowRightIcon aria-hidden />
+        </Link>,
+      ],
+    ],
+  }));
 
   return (
     <div className="space-y-3">
@@ -122,7 +177,6 @@ export function OrdersTable({ rows, canConfirm, showMerchant }: { rows: OrderRow
           <NativeSelectOption value="COD">COD</NativeSelectOption>
           <NativeSelectOption value="PREPAID">Prepaid</NativeSelectOption>
         </NativeSelect>
-        <span className="text-sm text-muted-foreground">{filtered.length} orders</span>
         {canConfirm && (
           <div className="ml-auto flex items-center gap-2">
             {selectableDrafts.length > 0 && (
@@ -137,75 +191,26 @@ export function OrdersTable({ rows, canConfirm, showMerchant }: { rows: OrderRow
         )}
       </div>
       <p className="text-xs text-muted-foreground">
-        Keyboard: ↑ ↓ to move between rows · Enter to open · Space to select · Shift+Space to select a range · Ctrl+A to select all
+        Click a row (or press Enter) to see its details · ↑ ↓ move between rows{canConfirm ? " · Space selects · Shift+click selects a range · Ctrl+A selects all filtered" : ""}
       </p>
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full min-w-[860px] text-sm">
-          <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-            <tr>
-              {canConfirm && <th className="w-10 px-3 py-2"><span className="sr-only">Select</span></th>}
-              <th className="px-3 py-2 font-medium">Order</th>
-              {showMerchant && <th className="px-3 py-2 font-medium">Merchant</th>}
-              <th className="px-3 py-2 font-medium">Consignee</th>
-              <th className="px-3 py-2 font-medium">Status</th>
-              <th className="px-3 py-2 font-medium">Payment</th>
-              <th className="px-3 py-2 text-right font-medium">Total</th>
-              <th className="px-3 py-2 text-right font-medium">Risk</th>
-              <th className="px-3 py-2 font-medium">Created</th>
-            </tr>
-          </thead>
-          <tbody ref={bodyRef}>
-            {filtered.map((r, idx) => (
-              <tr
-                key={r.id}
-                data-row
-                tabIndex={0}
-                aria-selected={selected.has(r.id)}
-                onKeyDown={(e) => onRowKey(e, idx)}
-                className={cn("border-t outline-none focus-visible:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset", selected.has(r.id) && "bg-primary/5")}
-              >
-                {canConfirm && (
-                  <td className="px-3 py-2">
-                    <Checkbox
-                      checked={selected.has(r.id)}
-                      onCheckedChange={() => toggle(idx, false)}
-                      onClick={(e) => e.shiftKey && (e.preventDefault(), toggle(idx, true))}
-                      aria-label={`Select ${r.number}`}
-                      tabIndex={-1}
-                    />
-                  </td>
-                )}
-                <td className="px-3 py-2">
-                  <Link href={`/orders/${r.id}`} className="font-medium text-primary hover:underline" tabIndex={-1}>
-                    {r.number}
-                  </Link>
-                  <span className="block text-xs text-muted-foreground">{humanize(r.channel)}</span>
-                </td>
-                {showMerchant && <td className="px-3 py-2">{r.merchant}</td>}
-                <td className="px-3 py-2">
-                  {r.consignee}
-                  <span className="block text-xs text-muted-foreground">
-                    {r.city}
-                    {r.addressException && <span className="ml-1 text-status-critical">· address unverified</span>}
-                  </span>
-                </td>
-                <td className="px-3 py-2">
-                  <StatusBadge status={r.status} />
-                </td>
-                <td className="px-3 py-2">
-                  {r.paymentMode === "COD" ? `COD ${fmtMoney(r.cod)}` : "Prepaid"}
-                </td>
-                <td className="px-3 py-2 text-right tabular-nums">{r.total === undefined ? <Restricted /> : fmtMoney(r.total)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">
-                  {r.risk < 0 ? <Restricted label="—" /> : <span className={cn(r.risk > 70 && "font-medium text-status-critical")}>{r.risk}</span>}
-                </td>
-                <td className="px-3 py-2 whitespace-nowrap text-muted-foreground">{fmtDateTime(r.createdAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {filtered.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">No orders match these filters.</p>}
-      </div>
+      <DataTable
+        columns={columns}
+        rows={tableRows}
+        minWidth="900px"
+        empty="No orders match these filters."
+        ariaLabel="Orders"
+        rowClassName={(row) => (selected.has(row.id) ? "bg-primary/5" : undefined)}
+        onRowKeyDown={(e, row) => {
+          if (!canConfirm) return;
+          if (e.key === " ") {
+            e.preventDefault();
+            toggle(row.id, e.shiftKey);
+          } else if ((e.key === "a" || e.key === "A") && (e.ctrlKey || e.metaKey)) {
+            e.preventDefault();
+            setSelected(new Set(filtered.map((r) => r.id)));
+          }
+        }}
+      />
     </div>
   );
 }

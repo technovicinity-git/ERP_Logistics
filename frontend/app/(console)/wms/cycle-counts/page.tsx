@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { EyeOffIcon } from "lucide-react";
 import { hasCap, requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { BlindCountInput } from "@/components/wms/cycle-count-row";
@@ -34,62 +34,61 @@ export default async function CycleCountsPage() {
           </p>
         )}
         <Section title="Count tasks">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Bin</TableHead>
-                  <TableHead>SKU / lot</TableHead>
-                  <TableHead>ABC</TableHead>
-                  <TableHead>Scheduled</TableHead>
-                  <TableHead className="text-right">System</TableHead>
-                  <TableHead className="text-right">Count 1</TableHead>
-                  <TableHead className="text-right">Recount</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {counts.map((c) => {
-                  const sku = repo.getSku(user, c.skuId);
-                  const final = c.recountQty ?? c.countedQty;
-                  const variance = c.systemQty >= 0 && final !== null ? final - c.systemQty : null;
-                  return (
-                    <TableRow key={c.id}>
-                      <TableCell className="font-mono text-xs">{repo.binCode(c.binId)}</TableCell>
-                      <TableCell>
-                        {sku?.name}
-                        <span className="block font-mono text-xs text-muted-foreground">lot {repo.getLot(c.lotId)?.lotNo}</span>
-                      </TableCell>
-                      <TableCell>{c.abc}</TableCell>
-                      <TableCell>{fmtDate(c.scheduledFor)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{c.systemQty < 0 ? <span className="text-muted-foreground">hidden</span> : c.systemQty}</TableCell>
-                      <TableCell className="text-right tabular-nums">{c.countedQty ?? "—"}</TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {c.recountQty ?? "—"}
-                        {variance !== null && variance !== 0 && <span className="block text-xs text-status-critical">Δ {variance > 0 ? "+" : ""}{variance}</span>}
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={c.status} />
-                        {c.approvedBy && <span className="block text-xs text-muted-foreground">by {c.approvedBy}</span>}
-                      </TableCell>
-                      <TableCell>
-                        {canCount && ["SCHEDULED", "RECOUNT"].includes(c.status) && <BlindCountInput countId={c.id} recount={c.status === "RECOUNT"} />}
-                        {canApprove && c.status === "PENDING_APPROVAL" && (
-                          <ActionButton
-                            action={approveVarianceAction.bind(null, c.id)}
-                            reason={{ title: "Variance decision", description: `Counted by ${c.countedBy}. Approving posts an ADJUSTMENT entry to the ledger. You can't approve a count you made yourself.`, codes: ["APPROVE_SHRINKAGE", "APPROVE_FOUND_STOCK", "REJECT_RECOUNT"], freeText: false }}
-                          >
-                            Review variance
-                          </ActionButton>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Cycle count tasks"
+            minWidth="980px"
+            columns={[
+              { label: "Bin" },
+              { label: "SKU / lot" },
+              { label: "ABC" },
+              { label: "Scheduled" },
+              { label: "System", className: "text-right" },
+              { label: "Count 1", className: "text-right" },
+              { label: "Recount", className: "text-right" },
+              { label: "Status" },
+              { label: "Action" },
+            ]}
+            rows={counts.map((c) => {
+              const sku = repo.getSku(user, c.skuId);
+              const final = c.recountQty ?? c.countedQty;
+              const variance = c.systemQty >= 0 && final !== null ? final - c.systemQty : null;
+              return {
+                id: c.id,
+                title: `${repo.binCode(c.binId)} · ${sku?.name ?? ""}`,
+                cells: [
+                  <span key="b" className="font-mono text-xs">{repo.binCode(c.binId)}</span>,
+                  <span key="s">
+                    {sku?.name}
+                    <span className="block font-mono text-xs text-muted-foreground">lot {repo.getLot(c.lotId)?.lotNo}</span>
+                  </span>,
+                  c.abc,
+                  fmtDate(c.scheduledFor),
+                  <span key="sys" className="tabular-nums">{c.systemQty < 0 ? <span className="text-muted-foreground">hidden</span> : c.systemQty}</span>,
+                  <span key="c1" className="tabular-nums">{c.countedQty ?? "—"}</span>,
+                  <span key="rc" className="tabular-nums">
+                    {c.recountQty ?? "—"}
+                    {variance !== null && variance !== 0 && <span className="block text-xs text-status-critical">Δ {variance > 0 ? "+" : ""}{variance}</span>}
+                  </span>,
+                  <span key="st">
+                    <StatusBadge status={c.status} />
+                    {c.approvedBy && <span className="block text-xs text-muted-foreground">by {c.approvedBy}</span>}
+                  </span>,
+                  <span key="act">
+                    {canCount && ["SCHEDULED", "RECOUNT"].includes(c.status) && <BlindCountInput countId={c.id} recount={c.status === "RECOUNT"} />}
+                    {canApprove && c.status === "PENDING_APPROVAL" && (
+                      <ActionButton
+                        action={approveVarianceAction.bind(null, c.id)}
+                        reason={{ title: "Variance decision", description: `Counted by ${c.countedBy}. Approving posts an ADJUSTMENT entry to the ledger. You can't approve a count you made yourself.`, codes: ["APPROVE_SHRINKAGE", "APPROVE_FOUND_STOCK", "REJECT_RECOUNT"], freeText: false }}
+                      >
+                        Review variance
+                      </ActionButton>
+                    )}
+                  </span>,
+                ],
+                details: [["Counted by", c.countedBy ?? "—"]],
+              };
+            })}
+          />
         </Section>
       </PageBody>
     </>

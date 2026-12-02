@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { hasCap, requireCap } from "@/lib/auth/dal";
-import { Money, PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Money, PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { HandoverForm } from "@/components/finance/finance-forms";
@@ -57,78 +57,76 @@ export default async function CodPage() {
           title="Route COD batches"
           actions={hasCap(user, "fin.bank_deposit_slip") ? <ActionButton action={generateDepositSlipAction} confirm={{ title: "Generate bundled deposit slip?", description: "Bundles every handed-over batch at your hub into one bank deposit slip." }}>Generate deposit slip</ActionButton> : undefined}
         >
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Route · driver</TableHead>
-                  <TableHead className="text-right">Expected</TableHead>
-                  <TableHead className="text-right">Collected</TableHead>
-                  <TableHead>Deltas (categorised)</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="min-w-[22rem]">Checkpoint action</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {records.map((c) => (
-                  <TableRow key={c.id}>
-                    <TableCell className="whitespace-nowrap">{fmtDate(c.date)}</TableCell>
-                    <TableCell>
-                      {repo.listRoutes({ ...user, scope: { tenantId: user.scope.tenantId } }).find((r) => r.id === c.routeId)?.code ?? c.routeId}
-                      <span className="block text-xs text-muted-foreground">{repo.driverName(c.driverId)} · {repo.hubName(c.hubId)}</span>
-                    </TableCell>
-                    <TableCell className="text-right"><Money value={c.expected} /></TableCell>
-                    <TableCell className="text-right"><Money value={c.collected} /></TableCell>
-                    <TableCell className="text-xs">
-                      {c.deltas.length ? c.deltas.map((d, i) => <span key={i} className="block">{humanize(d.reason)} <Money value={d.amount} /></span>) : <span className="text-muted-foreground">none</span>}
-                      {c.discrepancyPhoto && <span className="block text-muted-foreground">discrepancy photo on file</span>}
-                    </TableCell>
-                    <TableCell><StatusBadge status={c.status} /></TableCell>
-                    <TableCell>
-                      {["CAPTURED", "ROUTE_CLOSED"].includes(c.status) && hasCap(user, "fin.cod_handover") && <HandoverForm codId={c.id} collected={c.collected} />}
-                      {c.status === "BANK_MATCHED" && hasCap(user, "fin.settle") && <ActionButton variant="outline" action={settleCodAction.bind(null, c.id)}>Settle</ActionButton>}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Route COD batches"
+            minWidth="1100px"
+            columns={[
+              { label: "Date" },
+              { label: "Route · driver" },
+              { label: "Expected", className: "text-right" },
+              { label: "Collected", className: "text-right" },
+              { label: "Deltas (categorised)" },
+              { label: "Status" },
+              { label: "Checkpoint action", className: "min-w-[22rem]" },
+            ]}
+            rows={records.map((c) => {
+              const routeCode = repo.listRoutes({ ...user, scope: { tenantId: user.scope.tenantId } }).find((r) => r.id === c.routeId)?.code ?? c.routeId;
+              return {
+                id: c.id,
+                title: `COD ${routeCode} · ${fmtDate(c.date)}`,
+                cells: [
+                  <span key="d" className="whitespace-nowrap">{fmtDate(c.date)}</span>,
+                  <span key="r">
+                    {routeCode}
+                    <span className="block text-xs text-muted-foreground">{repo.driverName(c.driverId)} · {repo.hubName(c.hubId)}</span>
+                  </span>,
+                  <Money key="e" value={c.expected} />,
+                  <Money key="c" value={c.collected} />,
+                  <span key="dl" className="text-xs">
+                    {c.deltas.length ? c.deltas.map((d, i) => <span key={i} className="block">{humanize(d.reason)} <Money value={d.amount} /></span>) : <span className="text-muted-foreground">none</span>}
+                    {c.discrepancyPhoto && <span className="block text-muted-foreground">discrepancy photo on file</span>}
+                  </span>,
+                  <StatusBadge key="st" status={c.status} />,
+                  <span key="a" className="block">
+                    {["CAPTURED", "ROUTE_CLOSED"].includes(c.status) && hasCap(user, "fin.cod_handover") && <HandoverForm codId={c.id} collected={c.collected} />}
+                    {c.status === "BANK_MATCHED" && hasCap(user, "fin.settle") && <ActionButton variant="outline" action={settleCodAction.bind(null, c.id)}>Settle</ActionButton>}
+                  </span>,
+                ],
+                details: [
+                  ["Denominations", Object.keys(c.denominations).length ? Object.entries(c.denominations).map(([d, n]) => `₹${d} × ${n}`).join(" · ") : "—"],
+                  ["Handover by", c.handoverBy ?? "—"],
+                  ["Deposit slip", c.depositSlipId ?? "—"],
+                ],
+              };
+            })}
+          />
         </Section>
 
         <Section title="Bank deposit slips">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Slip</TableHead>
-                  <TableHead>Hub</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead>Created by</TableHead>
-                  <TableHead>Bank UTR</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {slips.map((s) => (
-                  <TableRow key={s.id}>
-                    <TableCell className="font-mono text-xs">{s.id}<span className="block font-sans text-muted-foreground">{fmtDateTime(s.createdAt)}</span></TableCell>
-                    <TableCell>{repo.hubName(s.hubId)}</TableCell>
-                    <TableCell className="text-right"><Money value={s.amount} /></TableCell>
-                    <TableCell>{s.createdBy}</TableCell>
-                    <TableCell className="font-mono text-xs">{s.bankRef ?? "—"}{s.matchedBy && <span className="block font-sans text-muted-foreground">matched by {s.matchedBy}</span>}</TableCell>
-                    <TableCell><StatusBadge status={s.status} /></TableCell>
-                    <TableCell>
-                      {s.status === "DEPOSITED" && hasCap(user, "fin.bank_reconcile") && (
-                        <ActionButton action={matchBankAction.bind(null, s.id)} reason={{ title: "Match bank statement line", description: `Enter as "UTR | amount". Slip amount: ${s.amount}.` }}>Match bank</ActionButton>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Bank deposit slips"
+            minWidth="900px"
+            columns={[{ label: "Slip" }, { label: "Hub" }, { label: "Amount", className: "text-right" }, { label: "Created by" }, { label: "Bank UTR" }, { label: "Status" }, { label: "Action", srOnly: true }]}
+            rows={slips.map((s) => ({
+              id: s.id,
+              title: `Deposit slip ${s.id}`,
+              cells: [
+                <span key="i" className="font-mono text-xs">{s.id}<span className="block font-sans text-muted-foreground">{fmtDateTime(s.createdAt)}</span></span>,
+                repo.hubName(s.hubId),
+                <Money key="a" value={s.amount} />,
+                s.createdBy,
+                <span key="u" className="font-mono text-xs">{s.bankRef ?? "—"}{s.matchedBy && <span className="block font-sans text-muted-foreground">matched by {s.matchedBy}</span>}</span>,
+                <StatusBadge key="st" status={s.status} />,
+                s.status === "DEPOSITED" && hasCap(user, "fin.bank_reconcile") ? (
+                  <ActionButton key="m" action={matchBankAction.bind(null, s.id)} reason={{ title: "Match bank statement line", description: `Enter as "UTR | amount". Slip amount: ${s.amount}.` }}>Match bank</ActionButton>
+                ) : null,
+              ],
+              details: [
+                ["Bank credited", s.bankAmount ? <Money key="b" value={s.bankAmount} /> : "—"],
+                ["COD batches", s.codIds.join(", ")],
+              ],
+            }))}
+          />
         </Section>
       </PageBody>
     </>

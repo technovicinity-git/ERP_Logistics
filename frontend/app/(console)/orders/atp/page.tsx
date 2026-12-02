@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import * as repo from "@/lib/data/repo";
 
@@ -21,45 +21,39 @@ export default async function AtpPage() {
       />
       <PageBody>
         <Section title="Network ATP by SKU">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>SKU</TableHead>
-                  <TableHead>Class</TableHead>
-                  {warehouses.map((w) => (
-                    <TableHead key={w.id} className="text-right">{w.code}</TableHead>
-                  ))}
-                  <TableHead className="text-right">Network ATP</TableHead>
-                  <TableHead className="text-right">Quarantined</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {skus.map((s) => {
-                  const atp = repo.atpFor(s.id);
-                  const total = atp.reduce((a, x) => a + x.atp, 0);
-                  const q = atp.reduce((a, x) => a + x.quarantined, 0);
-                  return (
-                    <TableRow key={s.id}>
-                      <TableCell>
-                        <span className="font-medium">{s.name}</span>
-                        <span className="block font-mono text-xs text-muted-foreground">{s.code}</span>
-                      </TableCell>
-                      <TableCell>
-                        <span className="text-xs">ABC {s.abc} · {s.tempClass.toLowerCase()}</span>
-                        {s.hazmat && <StatusBadge status="HAZMAT" tone="warning" label="Hazmat" className="ml-1" />}
-                      </TableCell>
-                      {atp.map((a) => (
-                        <TableCell key={a.warehouseId} className="text-right tabular-nums">{a.atp || "—"}</TableCell>
-                      ))}
-                      <TableCell className="text-right font-medium tabular-nums">{total}</TableCell>
-                      <TableCell className="text-right tabular-nums text-muted-foreground">{q || "—"}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Network ATP by SKU"
+            minWidth="720px"
+            columns={[
+              { label: "SKU" },
+              { label: "Class" },
+              ...warehouses.map((w) => ({ label: w.code, className: "text-right" })),
+              { label: "Network ATP", className: "text-right" },
+              { label: "Quarantined", className: "text-right" },
+            ]}
+            rows={skus.map((s) => {
+              const atp = repo.atpFor(s.id);
+              const total = atp.reduce((a, x) => a + x.atp, 0);
+              const q = atp.reduce((a, x) => a + x.quarantined, 0);
+              return {
+                id: s.id,
+                title: s.name,
+                cells: [
+                  <span key="n">
+                    <span className="font-medium">{s.name}</span>
+                    <span className="block font-mono text-xs text-muted-foreground">{s.code}</span>
+                  </span>,
+                  <span key="c">
+                    <span className="text-xs">ABC {s.abc} · {s.tempClass.toLowerCase()}</span>
+                    {s.hazmat && <StatusBadge status="HAZMAT" tone="warning" label="Hazmat" className="ml-1" />}
+                  </span>,
+                  ...atp.map((a) => <span key={a.warehouseId} className="tabular-nums">{a.atp || "—"}</span>),
+                  <span key="t" className="font-medium tabular-nums">{total}</span>,
+                  <span key="q" className="tabular-nums text-muted-foreground">{q || "—"}</span>,
+                ],
+              };
+            })}
+          />
         </Section>
       </PageBody>
     </>

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { hasCap, requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { NewRmaForm } from "@/components/rma/rma-forms";
 import { fmtDateTime } from "@/lib/format";
@@ -29,39 +29,37 @@ export default async function RmaPage() {
           </Section>
         )}
         <Section title="Returns">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>RMA</TableHead>
-                  <TableHead>Order</TableHead>
-                  <TableHead>Item</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>Grade</TableHead>
-                  <TableHead>Disposition</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Requested</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rmas.map((r) => (
-                  <TableRow key={r.id}>
-                    <TableCell>
-                      <Link href={`/rma/${r.id}`} className="font-medium text-primary hover:underline">{r.number}</Link>
-                      {r.mrbEscalated && <StatusBadge status="MRB" tone="critical" label="MRB" className="ml-1" />}
-                    </TableCell>
-                    <TableCell>{repo.getOrder(user, r.orderId)?.number ?? "—"}</TableCell>
-                    <TableCell>{repo.getSku(user, r.lines[0].skuId)?.name} × {r.lines[0].qty}</TableCell>
-                    <TableCell className="max-w-48 truncate">{r.reason}</TableCell>
-                    <TableCell>{r.grade ?? "—"}</TableCell>
-                    <TableCell>{r.disposition?.toLowerCase() ?? "—"}</TableCell>
-                    <TableCell><StatusBadge status={r.status} /></TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDateTime(r.requestedAt)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Returns"
+            minWidth="960px"
+            columns={[{ label: "RMA" }, { label: "Order" }, { label: "Item" }, { label: "Reason" }, { label: "Grade" }, { label: "Disposition" }, { label: "Status" }, { label: "Requested" }]}
+            rows={rmas.map((r) => ({
+              id: r.id,
+              title: (
+                <span className="flex flex-wrap items-center gap-2">
+                  {r.number} <StatusBadge status={r.status} />
+                </span>
+              ),
+              cells: [
+                <span key="n">
+                  <Link href={`/rma/${r.id}`} className="font-medium text-primary hover:underline">{r.number}</Link>
+                  {r.mrbEscalated && <StatusBadge status="MRB" tone="critical" label="MRB" className="ml-1" />}
+                </span>,
+                repo.getOrder(user, r.orderId)?.number ?? "—",
+                `${repo.getSku(user, r.lines[0].skuId)?.name} × ${r.lines[0].qty}`,
+                <span key="re" className="block max-w-48 truncate">{r.reason}</span>,
+                r.grade ?? "—",
+                r.disposition?.toLowerCase() ?? "—",
+                <StatusBadge key="st" status={r.status} />,
+                <span key="rq" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(r.requestedAt)}</span>,
+              ],
+              details: [
+                ["Full reason", r.reason],
+                ["Cold-chain breach", r.coldChainBreach ? "Yes, Restock blocked (MRB)" : "No"],
+                ["Open", <Link key="o" href={`/rma/${r.id}`} className="text-primary hover:underline">Open the full return workflow →</Link>],
+              ],
+            }))}
+          />
         </Section>
       </PageBody>
     </>

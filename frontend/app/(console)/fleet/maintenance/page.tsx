@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { hasCap, requireCap } from "@/lib/auth/dal";
-import { PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { completePmAction, resolveDvirAction } from "@/app/actions/fleet";
@@ -28,94 +28,72 @@ export default async function MaintenancePage() {
       />
       <PageBody>
         <Section title="Driver vehicle inspection reports">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead>Vehicle</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Driver</TableHead>
-                  <TableHead>Defects</TableHead>
-                  <TableHead>Work order</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dvirs.map((d) => (
-                  <TableRow key={d.id}>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDateTime(d.submittedAt)}</TableCell>
-                    <TableCell className="font-mono">{plate(d.vehicleId)}</TableCell>
-                    <TableCell>{humanize(d.type)}</TableCell>
-                    <TableCell>{repo.driverName(d.driverId)}</TableCell>
-                    <TableCell className="text-sm">
-                      {d.defects.length === 0 ? <span className="text-muted-foreground">None</span> : d.defects.map((x) => (
-                        <span key={x.item} className="block">
-                          <StatusBadge status={x.severity} tone={x.severity === "CRITICAL" ? "critical" : "warning"} label={x.severity.toLowerCase()} /> {x.item}: {x.note}
-                        </span>
-                      ))}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">{d.workOrderId ?? "—"}</TableCell>
-                    <TableCell><StatusBadge status={d.status} /></TableCell>
-                    <TableCell>
-                      {d.status === "DEFECT_OPEN" && hasCap(user, "fleet.review_dvir") && (
-                        <ActionButton action={resolveDvirAction.bind(null, d.id)} reason={{ title: "Close work order", description: "Enter the mechanic sign-off. The interlock lifts only once nothing else blocks the vehicle." }}>
-                          Resolve
-                        </ActionButton>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Driver vehicle inspection reports"
+            minWidth="980px"
+            columns={[{ label: "Submitted" }, { label: "Vehicle" }, { label: "Type" }, { label: "Driver" }, { label: "Defects" }, { label: "Work order" }, { label: "Status" }, { label: "Action", srOnly: true }]}
+            rows={dvirs.map((d) => ({
+              id: d.id,
+              title: `${humanize(d.type)} · ${plate(d.vehicleId)}`,
+              cells: [
+                <span key="s" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(d.submittedAt)}</span>,
+                <span key="v" className="font-mono">{plate(d.vehicleId)}</span>,
+                humanize(d.type),
+                repo.driverName(d.driverId),
+                <span key="df" className="text-sm">
+                  {d.defects.length === 0 ? <span className="text-muted-foreground">None</span> : d.defects.map((x) => (
+                    <span key={x.item} className="block">
+                      <StatusBadge status={x.severity} tone={x.severity === "CRITICAL" ? "critical" : "warning"} label={x.severity.toLowerCase()} /> {x.item}: {x.note}
+                    </span>
+                  ))}
+                </span>,
+                <span key="w" className="font-mono text-xs">{d.workOrderId ?? "—"}</span>,
+                <StatusBadge key="st" status={d.status} />,
+                d.status === "DEFECT_OPEN" && hasCap(user, "fleet.review_dvir") ? (
+                  <ActionButton key="a" action={resolveDvirAction.bind(null, d.id)} reason={{ title: "Close work order", description: "Enter the mechanic sign-off. The interlock lifts only once nothing else blocks the vehicle." }}>
+                    Resolve
+                  </ActionButton>
+                ) : null,
+              ],
+              details: [["Odometer", `${d.odometerKm.toLocaleString("en-GB")} km`]],
+            }))}
+          />
         </Section>
         <Section title="Preventive maintenance schedules">
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Vehicle</TableHead>
-                  <TableHead>Service</TableHead>
-                  <TableHead>Basis</TableHead>
-                  <TableHead className="w-64">Interval used</TableHead>
-                  <TableHead>Blocks dispatch</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pms.map((p) => {
-                  const pct = Math.round((p.sinceLast / p.interval) * 100);
-                  const tone = pct >= 100 ? "bg-status-critical" : pct >= 90 ? "bg-status-warning" : "bg-primary";
-                  return (
-                    <TableRow key={p.id}>
-                      <TableCell className="font-mono">{plate(p.vehicleId)}</TableCell>
-                      <TableCell>{p.service}</TableCell>
-                      <TableCell className="text-xs">every {p.interval.toLocaleString("en-GB")} {UNIT[p.basis]}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <div className="h-2 flex-1 rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.service} interval used`}>
-                            <div className={`h-2 rounded-full ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} />
-                          </div>
-                          <span className="w-12 text-right text-xs tabular-nums">{pct}%</span>
-                        </div>
-                        {pct >= 100 ? <span className="text-xs text-status-critical">Overdue</span> : pct >= 90 ? <span className="text-xs">Due soon (≥ 90%)</span> : null}
-                      </TableCell>
-                      <TableCell>{p.blocksDispatch ? "Yes (safety)" : "No"}</TableCell>
-                      <TableCell>
-                        {pct >= 90 && hasCap(user, "fleet.manage") && (
-                          <ActionButton variant="outline" action={completePmAction.bind(null, p.id)} confirm={{ title: `Record ${p.service}?`, description: "Resets the interval counter for this service." }}>
-                            Mark serviced
-                          </ActionButton>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Preventive maintenance schedules"
+            minWidth="900px"
+            columns={[{ label: "Vehicle" }, { label: "Service" }, { label: "Basis" }, { label: "Interval used", className: "w-64" }, { label: "Blocks dispatch" }, { label: "Action", srOnly: true }]}
+            rows={pms.map((p) => {
+              const pct = Math.round((p.sinceLast / p.interval) * 100);
+              const tone = pct >= 100 ? "bg-status-critical" : pct >= 90 ? "bg-status-warning" : "bg-primary";
+              return {
+                id: p.id,
+                title: `${p.service} · ${plate(p.vehicleId)}`,
+                cells: [
+                  <span key="v" className="font-mono">{plate(p.vehicleId)}</span>,
+                  p.service,
+                  <span key="b" className="text-xs">every {p.interval.toLocaleString("en-GB")} {UNIT[p.basis]}</span>,
+                  <span key="pc" className="block">
+                    <span className="flex items-center gap-2">
+                      <span className="h-2 flex-1 rounded-full bg-muted" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${p.service} interval used`}>
+                        <span className={`block h-2 rounded-full ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} />
+                      </span>
+                      <span className="w-12 text-right text-xs tabular-nums">{pct}%</span>
+                    </span>
+                    {pct >= 100 ? <span className="text-xs text-status-critical">Overdue</span> : pct >= 90 ? <span className="text-xs">Due soon (≥ 90%)</span> : null}
+                  </span>,
+                  p.blocksDispatch ? "Yes (safety)" : "No",
+                  pct >= 90 && hasCap(user, "fleet.manage") ? (
+                    <ActionButton key="a" variant="outline" action={completePmAction.bind(null, p.id)} confirm={{ title: `Record ${p.service}?`, description: "Resets the interval counter for this service." }}>
+                      Mark serviced
+                    </ActionButton>
+                  ) : null,
+                ],
+                details: [["Used since last service", `${p.sinceLast.toLocaleString("en-GB")} ${UNIT[p.basis]}`]],
+              };
+            })}
+          />
         </Section>
       </PageBody>
     </>

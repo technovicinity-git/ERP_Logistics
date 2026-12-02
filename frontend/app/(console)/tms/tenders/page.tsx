@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { hasCap, requireCap } from "@/lib/auth/dal";
-import { Money, PageBody, PageHeader, Section, TableScroll } from "@/components/app/primitives";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Money, PageBody, PageHeader, Section } from "@/components/app/primitives";
+import { DataTable } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { ActionButton } from "@/components/app/action-button";
 import { respondTenderAction } from "@/app/actions/tms";
@@ -25,50 +25,46 @@ export default async function TendersPage() {
       />
       <PageBody>
         <Section title={`${tenders.filter((t) => t.status === "PENDING").length} awaiting response`}>
-          <TableScroll>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Shipment</TableHead>
-                  {!isCarrier && <TableHead>Carrier</TableHead>}
-                  <TableHead>Rank</TableHead>
-                  <TableHead>EDI ref</TableHead>
-                  <TableHead>Sent</TableHead>
-                  <TableHead>Respond by</TableHead>
-                  <TableHead className="text-right">Rate</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tenders.map((t) => {
-                  const s = repo.getShipment(user, t.shipmentId);
-                  return (
-                    <TableRow key={t.id}>
-                      <TableCell>
-                        {s ? <Link href={`/tms/${s.id}`} className="font-medium text-primary hover:underline">{s.number}</Link> : "—"}
-                        {s && <span className="block text-xs text-muted-foreground">{s.origin} → {s.destination}</span>}
-                      </TableCell>
-                      {!isCarrier && <TableCell>{repo.carrierName(t.carrierId)}</TableCell>}
-                      <TableCell>#{t.rank}</TableCell>
-                      <TableCell className="font-mono text-xs">{t.ediRef}</TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">{fmtDateTime(t.sentAt)}</TableCell>
-                      <TableCell className="whitespace-nowrap">{fmtDateTime(t.respondBy)}</TableCell>
-                      <TableCell className="text-right"><Money value={t.quotedCost} /></TableCell>
-                      <TableCell><StatusBadge status={t.status} /></TableCell>
-                      <TableCell>
-                        {t.status === "PENDING" && hasCap(user, "tms.respond_tender") && (
-                          <ActionButton action={respondTenderAction.bind(null, t.id)} reason={{ title: "Respond to load tender (EDI 990)", codes: ["ACCEPT", "REJECT_NO_CAPACITY", "REJECT_RATE"], freeText: false }}>
-                            Respond
-                          </ActionButton>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableScroll>
+          <DataTable
+            ariaLabel="Tenders"
+            minWidth="960px"
+            columns={[
+              { label: "Shipment" },
+              ...(!isCarrier ? [{ label: "Carrier" }] : []),
+              { label: "Rank" },
+              { label: "EDI ref" },
+              { label: "Sent" },
+              { label: "Respond by" },
+              { label: "Rate", className: "text-right" },
+              { label: "Status" },
+              { label: "Action", srOnly: true },
+            ]}
+            rows={tenders.map((t) => {
+              const s = repo.getShipment(user, t.shipmentId);
+              return {
+                id: t.id,
+                title: `Tender ${t.ediRef}${s ? ` · ${s.number}` : ""}`,
+                cells: [
+                  <span key="s">
+                    {s ? <Link href={`/tms/${s.id}`} className="font-medium text-primary hover:underline">{s.number}</Link> : "—"}
+                    {s && <span className="block text-xs text-muted-foreground">{s.origin} → {s.destination}</span>}
+                  </span>,
+                  ...(!isCarrier ? [repo.carrierName(t.carrierId)] : []),
+                  `#${t.rank}`,
+                  <span key="e" className="font-mono text-xs">{t.ediRef}</span>,
+                  <span key="se" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(t.sentAt)}</span>,
+                  <span key="rb" className="whitespace-nowrap">{fmtDateTime(t.respondBy)}</span>,
+                  <Money key="r" value={t.quotedCost} />,
+                  <StatusBadge key="st" status={t.status} />,
+                  t.status === "PENDING" && hasCap(user, "tms.respond_tender") ? (
+                    <ActionButton key="a" action={respondTenderAction.bind(null, t.id)} reason={{ title: "Respond to load tender (EDI 990)", codes: ["ACCEPT", "REJECT_NO_CAPACITY", "REJECT_RATE"], freeText: false }}>
+                      Respond
+                    </ActionButton>
+                  ) : null,
+                ],
+              };
+            })}
+          />
         </Section>
       </PageBody>
     </>
