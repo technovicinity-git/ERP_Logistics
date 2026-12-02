@@ -1,6 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
-import { connection } from "next/server";
+import { cacheLife, cacheTag } from "next/cache";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { RoleSlug } from "@/lib/rbac/model";
 
@@ -65,12 +65,21 @@ export function decodeSession(token: string | undefined): SessionClaims | null {
   }
 }
 
+/** Tag invalidated (updateTag) whenever the session changes: login, logout, role switch. */
+export const SESSION_TAG = "session";
+
+/**
+ * Private cache: keyed by the request's cookies, never stored in a shared
+ * server cache. This lets the router prefetch session-dependent shells so
+ * navigations are instant; Server Actions that change the session call
+ * updateTag(SESSION_TAG) for read-your-writes (RBAC-019).
+ */
 export async function readSession(): Promise<SessionClaims | null> {
+  "use cache: private";
+  cacheTag(SESSION_TAG);
+  cacheLife({ stale: 300 });
   const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
-  // Expiry validation reads the clock, so it must run at request time.
-  await connection();
-  return decodeSession(token);
+  return decodeSession(jar.get(SESSION_COOKIE)?.value);
 }
 
 export async function writeSession(

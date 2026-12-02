@@ -41,7 +41,6 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   if (!user) return null;
   const activeRole = user.roles.includes(claims.role) ? claims.role : user.roles[0];
   const role = ROLES[activeRole];
-  if (role.mfaRequired && !claims.mfa) return null;
   return {
     id: user.id,
     name: user.name,

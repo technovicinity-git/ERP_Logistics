@@ -13,7 +13,7 @@ npm run build      # production build (validates Cache Components rules)
 npm run lint
 ```
 
-Sign in at `/login` with any demo persona. Password `nexus-demo-2026`; roles that require MFA (Tenant Admin, Warehouse Manager, Finance Auditor, Super Admin, Auditor) use the demo TOTP `246810`.
+Sign in at `/login` by picking a demo user from the dropdown. Password `nexus-demo-2026` (MFA is not prompted in this demo build).
 
 | Persona | Lands on | Try |
 |---|---|---|

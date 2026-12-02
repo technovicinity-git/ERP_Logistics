@@ -11,8 +11,6 @@ export default function LoginPage() {
     name: u.name,
     title: u.title,
     persona: u.persona,
-    interface: u.interface,
-    mfa: ROLES[u.roles[0]].mfaRequired,
     roles: u.roles.map((r) => ROLES[r].name),
   }));
 
@@ -36,7 +34,7 @@ export default function LoginPage() {
           Demo environment · SRS-LOG-2026-001 v1.0. Sessions are held in HttpOnly cookies; tokens never touch browser storage.
         </p>
       </section>
-      <section className="flex items-start justify-center p-4 md:p-10">
+      <section className="flex items-center justify-center p-4 md:p-10">
         <LoginForm personas={personas} />
       </section>
     </main>
