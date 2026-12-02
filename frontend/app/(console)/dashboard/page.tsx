@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRightIcon } from "lucide-react";
 import { requireCap, hasCap, type SessionUser } from "@/lib/auth/dal";
 import { PageBody, PageHeader, Section, StatTile } from "@/components/app/primitives";
 import { StatusBadge, type Tone } from "@/components/app/status-badge";
@@ -28,14 +27,7 @@ export default async function DashboardPage() {
       <PageHeader
         title="Control Tower"
         description="Standard KPI definitions, filtered to your access scope. Each tile compares today with the average of the previous 7 days."
-        reqs={["FR-ANA-001", "FR-ANA-002", "UI-001"]}
-        actions={
-          hasCap(user, "fleet.view") ? (
-            <Link href="/dashboard/map" className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium hover:bg-muted">
-              Live map <ArrowRightIcon className="size-4" aria-hidden />
-            </Link>
-          ) : null
-        }
+        reqs={["FR-ANA-001", "UI-001"]}
       />
       <PageBody>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

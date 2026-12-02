@@ -15,7 +15,6 @@ export const NAV: NavGroup[] = [
     label: "Control Tower",
     items: [
       { title: "Overview", href: "/dashboard", icon: "gauge", caps: ["ana.view"] },
-      { title: "Live map & exceptions", href: "/dashboard/map", icon: "map", caps: ["fleet.view"] },
     ],
   },
   {

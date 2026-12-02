@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { requireCap } from "@/lib/auth/dal";
 import { Money, PageBody, PageHeader, Section } from "@/components/app/primitives";
 import { StatusBadge } from "@/components/app/status-badge";
-import { MiniMap } from "@/components/app/mini-map";
 import { fmtTime } from "@/lib/format";
 import * as repo from "@/lib/data/repo";
 
@@ -33,16 +32,7 @@ export default async function LastMilePage() {
               description={`${repo.hubName(r.hubId)} · ${vehicle?.plate ?? "—"} · ${done}/${stops.length} stops completed${r.delayedMin ? ` · running ${r.delayedMin} min late` : ""}`}
               actions={<StatusBadge status={r.delayedMin > 30 ? "DELAYED" : r.status} />}
             >
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-                <MiniMap
-                  ariaLabel={`Stops for route ${r.code}`}
-                  height={260}
-                  points={[
-                    ...stops.map((s) => ({ id: s.id, lat: s.lat, lng: s.lng, label: `Stop ${s.seq} · ${s.consigneeName} · ${s.status}`, kind: "stop" as const, tone: (s.status === "DELIVERED" ? "good" : s.status === "NDR_OPEN" ? "critical" : s.status === "PARTIAL" ? "warning" : "info") as "good" | "critical" | "warning" | "info" })),
-                    ...(vehicle ? [{ id: vehicle.id, lat: vehicle.lat, lng: vehicle.lng, label: `${vehicle.plate} · ${vehicle.speedKph} km/h`, kind: "vehicle" as const, tone: "info" as const, heading: vehicle.heading }] : []),
-                  ]}
-                  paths={[{ id: r.id, coords: stops.map((s) => [s.lat, s.lng] as [number, number]) }]}
-                />
+              <div>
                 <div className="min-w-0">
                   <ol className="divide-y text-sm">
                     {stops.map((s) => (

@@ -49,7 +49,6 @@ app/actions/*            Server Actions per module (authorize → guard → muta
 app/(console)/*          Desktop Control Tower & portals (sidebar filtered by capability)
 app/driver, app/rf       Offline-first field PWAs (48px targets, sync badge, Retry Sync Now)
 app/api/v1/last-mile/sync  Batch replay endpoint used by the page and the Service Worker
-app/api/v1/fleet/positions Scoped live positions (WSS stand-in)
 app/api/v1/[...path]     BFF pass-through to DRF when BACKEND_API_URL is set (501 otherwise)
 public/sw.js             Shell precache, network-first field navigations, Background Sync replay
 ```
@@ -64,7 +63,6 @@ Because content streams, an RBAC denial inside a page renders the 403/404 UI wit
 2. Replace the session minting in `app/actions/auth.ts` with `POST /api/v1/auth/login/`, keeping the refresh token in the HttpOnly cookie and the access JWT server-side only.
 3. Re-implement `lib/data/repo.ts` functions as typed calls (generate the client from drf-spectacular's OpenAPI, INT-API-001). Keep the signatures and the UI keeps working.
 4. Replace `lib/rbac/model.ts` capability lookup with `GET /api/v1/auth/me/capabilities/` (UI hints only).
-5. Point the map at the Channels WebSocket (`wss://…/ws/v1/…`, first-message auth) instead of polling.
 
 ## Requirement coverage (frontend scope)
 
@@ -74,7 +72,7 @@ Each page header lists the SRS IDs it implements. Highlights:
 - **WMS** FR-WMS-001…012: GS1-128 parser (FNC1, AI 00/01/10/11/17/21/310n, day-00 rule), SSCC Mod 10, ZPL II at 203/300/600 dpi + SVG GS1-128 preview, WebUSB silent print, WebSerial scale, directed put-away, cross-dock, waves, FIFO/FEFO lot enforcement, blind ABC counts with dual control, double-entry ledger.
 - **TMS** FR-TMS-001…008: multi-leg itineraries, routing-guide ranking, EDI 204/990 cascade, EDI 214 milestones, VRPTW jobs with HOS exclusion and stage-2 fit flags, dock & detention.
 - **Last mile** FR-LMD-001…008: IndexedDB manifest + UUIDv7 sync queue, ePOD evidence rules (signature + typed name, photos, OTP, probe temp, GPS), 150 m geofence + override, partial delivery, NDR codes, rescue link, RTO guard.
-- **Fleet** FR-FLT-001…007, NFR-SAF-001: registry, DVIR interlock, PM at 90%, alerts, live map.
+- **Fleet** FR-FLT-001…007, NFR-SAF-001: registry, DVIR interlock, PM at 90%, alerts.
 - **RMA** FR-RMA-001…006: window/qty checks, mandatory quarantine, scan verification, A–D grading, 5 dispositions, MRB block, scrap witness (SSD 4), outbox event.
 - **Finance** FR-FIN-001…008: immutable versioned rate cards, chargeable-weight formulas without floats, 3-way audit with 4 queues, 5-checkpoint COD, float caps, T+1/T+2 settlements, fraud signals.
 - **RBAC** RBAC-001…021 (UI side): capability-filtered nav, server re-checks, SSD 409 / DSD role switch, JIT dual approval, symmetric access review, field masking, audit tiers.

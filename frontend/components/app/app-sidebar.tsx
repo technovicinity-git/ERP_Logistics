@@ -15,7 +15,6 @@ import {
   GaugeIcon,
   HandshakeIcon,
   LandmarkIcon,
-  MapIcon,
   MapPinOffIcon,
   NavigationIcon,
   PackageIcon,
@@ -55,7 +54,6 @@ import type { NavGroup } from "@/lib/nav";
 
 const ICONS: Record<string, LucideIcon> = {
   gauge: GaugeIcon,
-  map: MapIcon,
   package: PackageIcon,
   plus: PlusIcon,
   "map-pin-off": MapPinOffIcon,
