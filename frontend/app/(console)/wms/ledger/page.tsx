@@ -31,11 +31,15 @@ export default async function LedgerPage() {
         <Section title="Entries">
           <DataTable
             ariaLabel="Ledger entries"
+            searchPlaceholder="Search txn, SKU, lot, account, actor…"
+            filters={[{ id: "type", label: "Types" }, { id: "warehouse", label: "Warehouses" }, { id: "actor", label: "Actors" }]}
             minWidth="1000px"
             pageSize={25}
             columns={[{ label: "Posted" }, { label: "Txn" }, { label: "Type" }, { label: "SKU / lot" }, { label: "Debit (from)" }, { label: "Credit (to)" }, { label: "Qty", className: "text-right" }, { label: "Actor · ref" }]}
             rows={entries.map((e) => ({
               id: e.id,
+              search: `${e.txnId} ${repo.getSku(user, e.skuId)?.code ?? ""} ${repo.getLot(e.lotId)?.lotNo ?? ""} ${e.debitAccount} ${e.creditAccount} ${e.actor} ${e.reference}`,
+              facets: { type: e.type, warehouse: repo.warehouseName(e.warehouseId), actor: e.actor },
               title: `${e.txnId} · ${e.type}`,
               cells: [
                 <span key="p" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(e.postedAt)}</span>,

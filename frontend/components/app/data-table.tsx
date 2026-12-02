@@ -1,11 +1,13 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon, EyeIcon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, ChevronsLeftIcon, ChevronsRightIcon, EyeIcon, SearchIcon, XIcon } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
+import { humanize } from "@/lib/format";
 
 export type DataColumn = {
   label: string;
@@ -24,7 +26,14 @@ export type DataRow = {
   title?: ReactNode;
   /** Extra fields shown only in the details modal. */
   details?: [string, ReactNode][];
+  /** Text matched by the search box (case-insensitive). */
+  search?: string;
+  /** Values for the dropdown filters, keyed by filter id. */
+  facets?: Record<string, string>;
 };
+
+/** A dropdown filter; its options are built from the rows' facet values. */
+export type DataFilter = { id: string; label: string };
 
 const PAGE_SIZES = [10, 25, 50, 100];
 const INTERACTIVE = "button, a, input, select, textarea, label, [role='button'], [role='checkbox'], [data-no-row-click]";
@@ -36,7 +45,7 @@ const INTERACTIVE = "button, a, input, select, textarea, label, [role='button'],
  */
 export function DataTable({
   columns,
-  rows,
+  rows: allRows,
   pageSize: initialSize = 10,
   minWidth,
   empty = "No records.",
@@ -45,6 +54,8 @@ export function DataTable({
   onRowKeyDown,
   rowClassName,
   footer,
+  searchPlaceholder,
+  filters,
 }: {
   columns: DataColumn[];
   rows: DataRow[];
@@ -56,11 +67,28 @@ export function DataTable({
   onRowKeyDown?: (e: KeyboardEvent<HTMLTableRowElement>, row: DataRow) => void;
   rowClassName?: (row: DataRow) => string | undefined;
   footer?: ReactNode;
+  /** Shows a search box when set. */
+  searchPlaceholder?: string;
+  filters?: DataFilter[];
 }) {
   const [size, setSize] = useState(initialSize);
   const [pageRaw, setPage] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Record<string, string>>({});
   const bodyRef = useRef<HTMLTableSectionElement>(null);
+
+  const needle = query.trim().toLowerCase();
+  const active = Object.entries(selected).filter(([, v]) => v);
+  const rows = allRows.filter(
+    (r) =>
+      (!needle || (r.search ?? "").toLowerCase().includes(needle)) &&
+      active.every(([id, v]) => r.facets?.[id] === v),
+  );
+  const filtering = !!needle || active.length > 0;
+  const optionsFor = (id: string) =>
+    Array.from(new Set(allRows.map((r) => r.facets?.[id]).filter((v): v is string => !!v))).sort((a, b) => a.localeCompare(b));
+  const label = (v: string) => (/^[A-Z0-9_]+$/.test(v) ? humanize(v) : v);
 
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const page = Math.min(pageRaw, pages - 1); // clamp when filters shrink the data
@@ -83,6 +111,59 @@ export function DataTable({
 
   return (
     <div className="space-y-3">
+      {(searchPlaceholder || filters?.length) && (
+        <div className="flex flex-wrap items-center gap-2" role="search">
+          {searchPlaceholder && (
+            <div className="relative w-full sm:w-64">
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+              <Input
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setPage(0);
+                }}
+                placeholder={searchPlaceholder}
+                className="pl-8"
+                aria-label={searchPlaceholder}
+              />
+            </div>
+          )}
+          {filters?.map((f) => (
+            <NativeSelect
+              key={f.id}
+              value={selected[f.id] ?? ""}
+              onChange={(e) => {
+                setSelected({ ...selected, [f.id]: e.target.value });
+                setPage(0);
+              }}
+              aria-label={f.label}
+            >
+              <NativeSelectOption value="">All {f.label.toLowerCase()}</NativeSelectOption>
+              {optionsFor(f.id).map((v) => (
+                <NativeSelectOption key={v} value={v}>
+                  {label(v)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          ))}
+          {filtering && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setQuery("");
+                setSelected({});
+                setPage(0);
+              }}
+            >
+              <XIcon aria-hidden /> Clear
+            </Button>
+          )}
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {filtering ? `${rows.length} of ${allRows.length}` : `${allRows.length}`} records
+          </span>
+        </div>
+      )}
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm" style={minWidth ? { minWidth } : undefined} aria-label={ariaLabel}>
           <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
@@ -126,7 +207,7 @@ export function DataTable({
             ))}
           </tbody>
         </table>
-        {rows.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">{empty}</p>}
+        {rows.length === 0 && <p className="p-8 text-center text-sm text-muted-foreground">{filtering ? "No records match these filters." : empty}</p>}
       </div>
 
       {rows.length > 0 && (

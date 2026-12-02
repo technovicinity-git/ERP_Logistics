@@ -31,10 +31,14 @@ export default async function RmaPage() {
         <Section title="Returns">
           <DataTable
             ariaLabel="Returns"
+            searchPlaceholder="Search RMA, order, item, reason…"
+            filters={[{ id: "status", label: "Statuses" }, { id: "grade", label: "Grades" }, { id: "disposition", label: "Dispositions" }, { id: "merchant", label: "Merchants" }]}
             minWidth="960px"
             columns={[{ label: "RMA" }, { label: "Order" }, { label: "Item" }, { label: "Reason" }, { label: "Grade" }, { label: "Disposition" }, { label: "Status" }, { label: "Requested" }]}
             rows={rmas.map((r) => ({
               id: r.id,
+              search: `${r.number} ${repo.getOrder(user, r.orderId)?.number ?? ""} ${repo.getSku(user, r.lines[0].skuId)?.name ?? ""} ${r.reason}`,
+              facets: { status: r.status, grade: r.grade ? `Grade ${r.grade}` : "Not graded", disposition: r.disposition ?? "Pending", merchant: repo.merchantName(r.merchantId) },
               title: (
                 <span className="flex flex-wrap items-center gap-2">
                   {r.number} <StatusBadge status={r.status} />

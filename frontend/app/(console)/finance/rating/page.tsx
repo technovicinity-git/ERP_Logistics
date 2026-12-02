@@ -43,6 +43,8 @@ export default async function RatingPage() {
         <Section title="Rate card versions">
           <DataTable
             ariaLabel="Rate card versions"
+            searchPlaceholder="Search card, lane, carrier or merchant…"
+            filters={[{ id: "kind", label: "Kinds" }, { id: "status", label: "Statuses" }, { id: "mode", label: "Modes" }, { id: "party", label: "Carriers / merchants" }]}
             minWidth="1100px"
             columns={[
               { label: "Card" },
@@ -56,6 +58,8 @@ export default async function RatingPage() {
             ]}
             rows={cards.map((c) => ({
               id: c.id,
+              search: `${c.name} ${c.lane} ${c.serviceTier} ${c.carrierId ? repo.carrierName(c.carrierId) : repo.merchantName(c.merchantId ?? "")}`,
+              facets: { kind: c.kind === "BUY" ? "Carrier buy" : "Shipper sell", status: c.status, mode: MODE_DEFAULTS[c.mode].label, party: c.carrierId ? repo.carrierName(c.carrierId) : repo.merchantName(c.merchantId ?? "") },
               title: `${c.name} v${c.version}`,
               cells: [
                 <span key="n">

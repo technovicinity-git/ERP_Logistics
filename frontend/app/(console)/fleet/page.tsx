@@ -31,6 +31,8 @@ export default async function FleetPage() {
         <Section title="Vehicles">
           <DataTable
             ariaLabel="Vehicles"
+            searchPlaceholder="Search plate, VIN, device…"
+            filters={[{ id: "status", label: "Statuses" }, { id: "class", label: "Classes" }, { id: "capability", label: "Capabilities" }, { id: "branch", label: "Branches" }]}
             minWidth="1100px"
             columns={[
               { label: "Vehicle" },
@@ -47,6 +49,8 @@ export default async function FleetPage() {
               const insDays = soon(v.insuranceExpiry);
               return {
                 id: v.id,
+                search: `${v.plate} ${v.vin} ${v.deviceId} ${v.vehicleClass} ${repo.driverName(v.driverId)}`,
+                facets: { status: blocks.length ? "INTERLOCKED" : v.status, class: v.vehicleClass, capability: v.hazmatEligible ? "Hazmat" : v.reefer ? "Reefer" : "General", branch: v.branchId === "br_pun" ? "Pune" : "Mumbai" },
                 title: `${v.plate} · ${v.vehicleClass}`,
                 cells: [
                   <span key="p">

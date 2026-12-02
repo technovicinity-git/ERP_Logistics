@@ -30,10 +30,14 @@ export default async function MaintenancePage() {
         <Section title="Driver vehicle inspection reports">
           <DataTable
             ariaLabel="Driver vehicle inspection reports"
+            searchPlaceholder="Search vehicle, driver, defect, work order…"
+            filters={[{ id: "status", label: "Statuses" }, { id: "type", label: "Types" }, { id: "vehicle", label: "Vehicles" }]}
             minWidth="980px"
             columns={[{ label: "Submitted" }, { label: "Vehicle" }, { label: "Type" }, { label: "Driver" }, { label: "Defects" }, { label: "Work order" }, { label: "Status" }, { label: "Action", srOnly: true }]}
             rows={dvirs.map((d) => ({
               id: d.id,
+              search: `${plate(d.vehicleId)} ${repo.driverName(d.driverId)} ${d.workOrderId ?? ""} ${d.defects.map((x) => `${x.item} ${x.note}`).join(" ")}`,
+              facets: { status: d.status, type: d.type, vehicle: plate(d.vehicleId) },
               title: `${humanize(d.type)} · ${plate(d.vehicleId)}`,
               cells: [
                 <span key="s" className="whitespace-nowrap text-muted-foreground">{fmtDateTime(d.submittedAt)}</span>,
@@ -62,6 +66,8 @@ export default async function MaintenancePage() {
         <Section title="Preventive maintenance schedules">
           <DataTable
             ariaLabel="Preventive maintenance schedules"
+            searchPlaceholder="Search service or vehicle…"
+            filters={[{ id: "due", label: "Due states" }, { id: "vehicle", label: "Vehicles" }, { id: "basis", label: "Bases" }, { id: "blocks", label: "Dispatch impact" }]}
             minWidth="900px"
             columns={[{ label: "Vehicle" }, { label: "Service" }, { label: "Basis" }, { label: "Interval used", className: "w-64" }, { label: "Blocks dispatch" }, { label: "Action", srOnly: true }]}
             rows={pms.map((p) => {
@@ -69,6 +75,8 @@ export default async function MaintenancePage() {
               const tone = pct >= 100 ? "bg-status-critical" : pct >= 90 ? "bg-status-warning" : "bg-primary";
               return {
                 id: p.id,
+                search: `${p.service} ${plate(p.vehicleId)}`,
+                facets: { due: pct >= 100 ? "Overdue" : pct >= 90 ? "Due soon" : "OK", vehicle: plate(p.vehicleId), basis: p.basis, blocks: p.blocksDispatch ? "Blocks dispatch" : "Does not block" },
                 title: `${p.service} · ${plate(p.vehicleId)}`,
                 cells: [
                   <span key="v" className="font-mono">{plate(p.vehicleId)}</span>,

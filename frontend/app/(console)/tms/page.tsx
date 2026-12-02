@@ -33,6 +33,8 @@ export default async function TmsPage() {
         <Section title="Shipments">
           <DataTable
             ariaLabel="Shipments"
+            searchPlaceholder="Search shipment, lane, tracking code…"
+            filters={[{ id: "status", label: "Statuses" }, { id: "mode", label: "Modes" }, { id: "carrier", label: "Carriers" }, { id: "eta", label: "ETA states" }]}
             minWidth="1000px"
             columns={[
               { label: "Shipment" },
@@ -49,6 +51,8 @@ export default async function TmsPage() {
               const late = Date.parse(s.predictedEta) - Date.parse(s.plannedEta);
               return {
                 id: s.id,
+                search: `${s.number} ${s.origin} ${s.destination} ${s.trackingCode} ${repo.carrierName(s.carrierId)}`,
+                facets: { status: s.status, mode: s.mode, carrier: repo.carrierName(s.carrierId), eta: late > 0 && s.status !== "DELIVERED" ? "Predicted late" : "On time" },
                 title: `${s.number} · ${s.origin} → ${s.destination}`,
                 cells: [
                   <span key="n">
